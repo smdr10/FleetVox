@@ -1,0 +1,3 @@
+[
+  {"id":"clm-001","vehicleId":"veh-002","driverId":"drv-002","claimDate":"2026-03-15T10:00:00Z","type":"accident","description":"Accrochage en parking — dommages légers aile arrière gauche","location":"Parking Carrefour, Vincennes","isDriverResponsible":true,"thirdPartyInvolved":false,"policeReportNumber":null,"insurerName":"AXA Entreprises","claimReference":"AXA-2026-789456","status":"settled","estimatedCost":1200,"settledAmount":950,"deductible":250,"currency":"EUR"}
+]

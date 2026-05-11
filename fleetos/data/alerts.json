@@ -1,0 +1,7 @@
+[
+  {"id":"alr-001","vehicleId":"veh-004","driverId":null,"severity":"critical","type":"gps_jamming","title":"Brouillage GPS détecté","description":"Signal GPS brouillé sur le boîtier. Tentative probable de désactivation du tracking.","status":"new","triggeredAt":"2026-05-07T08:41:00Z"},
+  {"id":"alr-002","vehicleId":"veh-005","driverId":null,"severity":"critical","type":"unauthorized_start","title":"Démarrage non autorisé","description":"Véhicule en mouvement sans session conducteur active. Vol potentiel.","status":"new","triggeredAt":"2026-05-07T08:22:00Z"},
+  {"id":"alr-003","vehicleId":"veh-003","driverId":"drv-003","severity":"urgent","type":"speeding","title":"Excès de vitesse — 142 km/h","description":"Vitesse maximale dépassée (142 km/h détecté, limite 130 km/h) sur A6.","status":"read","triggeredAt":"2026-05-07T07:18:00Z"},
+  {"id":"alr-004","vehicleId":"veh-002","driverId":"drv-002","severity":"urgent","type":"geofence_exit","title":"Sortie de zone geofencing","description":"Le véhicule a quitté la zone autorisée Île-de-France.","status":"read","triggeredAt":"2026-05-07T06:45:00Z"},
+  {"id":"alr-005","vehicleId":"veh-002","driverId":null,"severity":"warning","type":"ct_expiring","title":"CT à renouveler dans 7 jours","description":"Le CT de CD-456-EF expire le 14/05/2026.","status":"resolved","triggeredAt":"2026-05-06T09:00:00Z"}
+]

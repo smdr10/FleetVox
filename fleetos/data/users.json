@@ -1,0 +1,5 @@
+[
+  {"id":"usr-001","firstName":"Jean","lastName":"Dupont","email":"admin@fleetos.fr","password":"Admin1234!","role":"admin","companyId":"cmp-001","avatar":"JD","createdAt":"2024-01-15T10:00:00Z"},
+  {"id":"usr-002","firstName":"Sophie","lastName":"Martin","email":"fleet@fleetos.fr","password":"Fleet1234!","role":"fleet_manager","companyId":"cmp-001","avatar":"SM","createdAt":"2024-02-10T09:00:00Z"},
+  {"id":"usr-003","firstName":"Paul","lastName":"Martin","email":"driver@fleetos.fr","password":"Driver123!","role":"driver","companyId":"cmp-001","avatar":"PM","createdAt":"2024-03-01T08:00:00Z"}
+]

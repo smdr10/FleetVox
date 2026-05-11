@@ -1,0 +1,5 @@
+[
+  {"id":"inv-001","invoiceNumber":"FAC-2026-00042","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-04-01","periodEnd":"2026-04-30","vehicleCount":20,"pricePerVehicle":25,"subtotal":500,"vatRate":20,"vatAmount":100,"total":600,"currency":"EUR","status":"paid","dueDate":"2026-05-01","paidAt":"2026-04-29T10:00:00Z","paymentMethod":"Stripe"},
+  {"id":"inv-002","invoiceNumber":"FAC-2026-00031","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-03-01","periodEnd":"2026-03-31","vehicleCount":19,"pricePerVehicle":25,"subtotal":475,"vatRate":20,"vatAmount":95,"total":570,"currency":"EUR","status":"paid","dueDate":"2026-04-01","paidAt":"2026-03-30T09:00:00Z","paymentMethod":"Stripe"},
+  {"id":"inv-003","invoiceNumber":"FAC-2026-00020","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-02-01","periodEnd":"2026-02-28","vehicleCount":18,"pricePerVehicle":25,"subtotal":450,"vatRate":20,"vatAmount":90,"total":540,"currency":"EUR","status":"paid","dueDate":"2026-03-01","paidAt":"2026-02-28T11:00:00Z","paymentMethod":"Stripe"}
+]

@@ -1,0 +1,4 @@
+[
+  {"id":"vio-001","vehicleId":"veh-003","driverId":"drv-001","violationDate":"2026-05-02T14:30:00Z","type":"speeding","description":"Excès de vitesse 148 km/h — A10 direction Bordeaux","location":"A10, km 42, 91300 Massy","amount":135,"currency":"EUR","pointsLost":3,"status":"pending","paidAt":null,"paidBy":null,"drivingScoreImpact":-8},
+  {"id":"vio-002","vehicleId":"veh-001","driverId":"drv-002","violationDate":"2026-04-28T16:00:00Z","type":"parking","description":"Stationnement interdit — Zone rouge","location":"12 Rue de Rivoli, 75001 Paris","amount":35,"currency":"EUR","pointsLost":0,"status":"paid","paidAt":"2026-05-01T10:00:00Z","paidBy":"company","drivingScoreImpact":-2}
+]

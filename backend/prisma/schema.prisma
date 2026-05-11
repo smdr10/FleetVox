@@ -1,0 +1,368 @@
+// FleetOS — SM Drivers
+// Prisma Schema — NestJS + PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  FLEET_MANAGER
+  DRIVER
+}
+
+enum Plan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum VehicleStatus {
+  ACTIVE
+  SUSPENDED
+  ALERT
+  ARCHIVED
+}
+
+enum VehicleType {
+  VP
+  VU
+  PL
+}
+
+enum FuelType {
+  DIESEL
+  PETROL
+  ELECTRIC
+  HYBRID
+}
+
+enum AcquisitionType {
+  LEASING
+  PURCHASE
+  LLD
+  LOA
+}
+
+enum MaintenanceType {
+  PREVENTIVE
+  CURATIVE
+}
+
+enum MaintenanceStatus {
+  PLANNED
+  IN_PROGRESS
+  DONE
+}
+
+enum AlertSeverity {
+  CRITICAL
+  URGENT
+  WARNING
+}
+
+enum AlertStatus {
+  NEW
+  READ
+  RESOLVED
+}
+
+enum ViolationStatus {
+  PENDING
+  PAID
+  CONTESTED
+}
+
+enum ClaimStatus {
+  OPEN
+  IN_PROGRESS
+  SETTLED
+  CLOSED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+// ─── MODELS ──────────────────────────────────────────────────────────────────
+
+model Company {
+  id              String    @id @default(uuid())
+  name            String
+  siret           String    @unique
+  vatNumber       String?
+  email           String    @unique
+  phone           String?
+  address         String?
+  city            String?
+  country         String    @default("France")
+  currency        String    @default("EUR")
+  language        String    @default("fr")
+  plan            Plan      @default(STARTER)
+  pricePerVehicle Float     @default(15)
+  maxVehicles     Int       @default(10)
+  contractId      String?
+  contractStart   DateTime?
+  contractEnd     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  users    User[]
+  vehicles Vehicle[]
+  drivers  Driver[]
+  invoices Invoice[]
+
+  @@map("companies")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  password  String
+  role      Role     @default(DRIVER)
+  avatar    String?
+  companyId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("users")
+}
+
+// ─── VEHICLE & DRIVER — relation circulaire 1:1 nullable ─────────────────────
+//
+// Source de vérité : Vehicle.driverId (FK côté Vehicle)
+// Driver.assignedVehicle est la back-reference Prisma (aucune colonne DB)
+// Ordre seed : Drivers d'abord (sans vehicle) → Vehicles avec driverId
+
+model Vehicle {
+  id              String          @id @default(uuid())
+  vehicleNumber   String          @unique
+  licensePlate    String          @unique
+  vin             String          @unique
+  brand           String
+  model           String
+  year            Int
+  color           String?
+  vehicleType     VehicleType
+  fuelType        FuelType
+  status          VehicleStatus   @default(ACTIVE)
+  acquisitionType AcquisitionType
+  acquisitionDate DateTime?
+  purchasePrice   Float?
+  residualValue   Float?
+  mileageCurrent  Int             @default(0)
+  critAir         String?
+  insuranceExpiry DateTime?
+  ctExpiry        DateTime?
+  aiRiskScore     Int?
+  aiRiskPart      String?
+  contractId      String?
+  companyId       String
+  driverId        String?         @unique
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driver       Driver?       @relation("VehicleDriver", fields: [driverId], references: [id])
+  maintenances Maintenance[]
+  fuels        Fuel[]
+  alerts       Alert[]
+  violations   Violation[]
+  claims       Claim[]
+
+  @@map("vehicles")
+}
+
+model Driver {
+  id               String    @id @default(uuid())
+  firstName        String
+  lastName         String
+  email            String    @unique
+  phone            String?
+  birthDate        DateTime?
+  licenseNumber    String    @unique
+  licenseCategory  String?
+  licenseIssuedAt  DateTime?
+  licenseExpiresAt DateTime?
+  licensePoints    Int       @default(12)
+  hasAdr           Boolean   @default(false)
+  hasFimo          Boolean   @default(false)
+  hasFcos          Boolean   @default(false)
+  status           String    @default("active")
+  employmentType   String?
+  drivingScore     Int?
+  drivingProfile   String?
+  companyId        String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignedVehicle Vehicle?    @relation("VehicleDriver")
+  fuels           Fuel[]
+  alerts          Alert[]
+  violations      Violation[]
+  claims          Claim[]
+
+  @@map("drivers")
+}
+
+model Maintenance {
+  id               String            @id @default(uuid())
+  vehicleId        String
+  type             MaintenanceType
+  status           MaintenanceStatus @default(PLANNED)
+  label            String
+  description      String?
+  mileageAtService Int?
+  garageName       String?
+  garageAddress    String?
+  scheduledAt      DateTime?
+  completedAt      DateTime?
+  laborCost        Float?
+  partsCost        Float?
+  totalCost        Float?
+  currency         String            @default("EUR")
+  aiPredicted      Boolean           @default(false)
+  aiRiskScore      Int?
+  aiPredictedPart  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("maintenances")
+}
+
+model Fuel {
+  id             String   @id @default(uuid())
+  vehicleId      String
+  driverId       String?
+  fueledAt       DateTime
+  fuelType       FuelType
+  quantityLiters Float
+  pricePerLiter  Float
+  totalCost      Float
+  mileageAtFuel  Int
+  stationName    String?
+  stationAddress String?
+  isAnomaly      Boolean  @default(false)
+  anomalyReason  String?
+  anomalyScore   Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver? @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@map("fuels")
+}
+
+model Alert {
+  id          String        @id @default(uuid())
+  vehicleId   String
+  driverId    String?
+  severity    AlertSeverity
+  type        String
+  title       String
+  description String?
+  status      AlertStatus   @default(NEW)
+  triggeredAt DateTime      @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver? @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@map("alerts")
+}
+
+model Violation {
+  id                 String          @id @default(uuid())
+  vehicleId          String
+  driverId           String?
+  violationDate      DateTime
+  type               String
+  description        String?
+  location           String?
+  amount             Float
+  currency           String          @default("EUR")
+  pointsLost         Int             @default(0)
+  status             ViolationStatus @default(PENDING)
+  paidAt             DateTime?
+  paidBy             String?
+  drivingScoreImpact Int?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver? @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@map("violations")
+}
+
+model Claim {
+  id                  String      @id @default(uuid())
+  vehicleId           String
+  driverId            String?
+  claimDate           DateTime
+  type                String
+  description         String?
+  location            String?
+  isDriverResponsible Boolean     @default(false)
+  thirdPartyInvolved  Boolean     @default(false)
+  policeReportNumber  String?
+  insurerName         String?
+  claimReference      String?
+  status              ClaimStatus @default(OPEN)
+  estimatedCost       Float?
+  settledAmount       Float?
+  deductible          Float?
+  currency            String      @default("EUR")
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver? @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@map("claims")
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  invoiceNumber   String        @unique
+  companyId       String
+  contractId      String?
+  periodStart     DateTime
+  periodEnd       DateTime
+  vehicleCount    Int
+  pricePerVehicle Float
+  subtotal        Float
+  vatRate         Float         @default(20)
+  vatAmount       Float
+  total           Float
+  currency        String        @default("EUR")
+  status          InvoiceStatus @default(PENDING)
+  dueDate         DateTime?
+  paidAt          DateTime?
+  paymentMethod   String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("invoices")
+}
