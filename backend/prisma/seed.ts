@@ -76,7 +76,7 @@ async function main() {
 
   const driversRaw = [
     {
-      id: 'drv-001', companyId: 'cmp-001',
+      id: 'drv-001', companyId: 'cmp-001', userId: 'usr-003',
       firstName: 'Paul', lastName: 'MARTIN',
       email: 'paul.martin@transport-express.fr', phone: '+33 6 12 34 56 78',
       birthDate: new Date('1985-04-22'),

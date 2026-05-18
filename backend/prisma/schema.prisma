@@ -136,7 +136,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  driverProfile Driver?
 
   @@map("users")
 }
@@ -205,11 +206,13 @@ model Driver {
   employmentType   String?
   drivingScore     Int?
   drivingProfile   String?
+  userId           String?   @unique
   companyId        String
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   assignedVehicle Vehicle?    @relation("VehicleDriver")
   fuels           Fuel[]
   alerts          Alert[]
