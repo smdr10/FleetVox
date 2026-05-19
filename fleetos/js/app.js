@@ -56,6 +56,7 @@ const App = {
 
   logout() {
     Auth.logout();
+    API.clearToken();
     document.getElementById('appScreen').classList.remove('visible');
     document.getElementById('authScreen').style.display = 'flex';
     document.getElementById('login-email').value = '';
@@ -63,38 +64,61 @@ const App = {
   },
 
   // ── GLOBAL ADD ACTIONS ──
-  openAddVehicle(preselectedVehId) {
+  openAddVehicle() {
     const drivers = DB.get('drivers');
     Modal.open({
       icon: '🚗', title: 'Ajouter un véhicule',
       body: `
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Immatriculation *</label><input class="form-input" id="av-plate" placeholder="AB-123-CD"/></div>
-          <div class="form-group"><label class="form-label">VIN</label><input class="form-input" id="av-vin" placeholder="VF1..."/></div>
+          <div class="form-group"><label class="form-label">VIN *</label><input class="form-input" id="av-vin" placeholder="VF1XXXXXXXXX"/></div>
         </div>
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Marque *</label><input class="form-input" id="av-brand" placeholder="Renault"/></div>
           <div class="form-group"><label class="form-label">Modèle *</label><input class="form-input" id="av-model" placeholder="Kangoo"/></div>
         </div>
         <div class="form-grid-3">
-          <div class="form-group"><label class="form-label">Année</label><input class="form-input" id="av-year" type="number" placeholder="2024" min="2000" max="2035"/></div>
-          <div class="form-group"><label class="form-label">Type</label>
-            <select class="form-input" id="av-type"><option value="VP">VP</option><option value="VU">VU</option><option value="PL">PL</option><option value="Moto">Moto</option></select>
+          <div class="form-group"><label class="form-label">Année</label>
+            <input class="form-input" id="av-year" type="number" placeholder="${new Date().getFullYear()}" min="2000" max="2035"/></div>
+          <div class="form-group"><label class="form-label">Type *</label>
+            <select class="form-input" id="av-type">
+              <option value="VP">VP — Voiture particulière</option>
+              <option value="VU" selected>VU — Utilitaire</option>
+              <option value="PL">PL — Poids lourd</option>
+            </select>
           </div>
-          <div class="form-group"><label class="form-label">Carburant</label>
-            <select class="form-input" id="av-fuel"><option value="diesel">Diesel</option><option value="gasoline">Essence</option><option value="electric">Électrique</option><option value="hybrid">Hybride</option><option value="lpg">GPL</option></select>
+          <div class="form-group"><label class="form-label">Carburant *</label>
+            <select class="form-input" id="av-fuel">
+              <option value="DIESEL" selected>Diesel</option>
+              <option value="PETROL">Essence</option>
+              <option value="ELECTRIC">Électrique</option>
+              <option value="HYBRID">Hybride</option>
+            </select>
           </div>
         </div>
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Acquisition</label>
-            <select class="form-input" id="av-acq"><option value="purchase">Achat</option><option value="leasing">Leasing</option><option value="lld">LLD</option><option value="loa">LOA</option></select>
+          <div class="form-group"><label class="form-label">Mode d'acquisition *</label>
+            <select class="form-input" id="av-acq">
+              <option value="LEASING">Leasing</option>
+              <option value="PURCHASE">Achat</option>
+              <option value="LLD">LLD</option>
+              <option value="LOA">LOA</option>
+            </select>
           </div>
-          <div class="form-group"><label class="form-label">Prix d'achat (€)</label><input class="form-input" id="av-price" type="number" placeholder="25000"/></div>
+          <div class="form-group"><label class="form-label">Prix d'achat (€)</label>
+            <input class="form-input" id="av-price" type="number" placeholder="25000"/></div>
         </div>
-        <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Date mise en service</label><input class="form-input" id="av-date" type="date"/></div>
+        <div class="form-grid-3">
+          <div class="form-group"><label class="form-label">Date mise en service</label>
+            <input class="form-input" id="av-date" type="date"/></div>
+          <div class="form-group"><label class="form-label">Couleur</label>
+            <input class="form-input" id="av-color" placeholder="Blanc"/></div>
           <div class="form-group"><label class="form-label">Crit'Air</label>
-            <select class="form-input" id="av-crit"><option>E</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+            <select class="form-input" id="av-crit">
+              <option value="E">E</option><option value="1">1</option>
+              <option value="2" selected>2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option>
+            </select>
           </div>
         </div>
         <div class="form-group"><label class="form-label">Conducteur assigné</label>
@@ -104,39 +128,41 @@ const App = {
           </select>
         </div>
         <div style="background:rgba(0,229,160,0.05);border:1px solid rgba(0,229,160,0.15);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);margin-top:4px;">
-          ℹ️ Un numéro unique (VEH-2026-XXXXX) sera généré automatiquement et rattaché au contrat CTR-2024-00042.
+          ℹ️ Le numéro de véhicule (VEH-AAAA-NNNNN) sera généré automatiquement par le serveur.
         </div>`,
-      onSave: () => {
+      onSave: async () => {
         const plate = document.getElementById('av-plate').value.trim().toUpperCase();
+        const vin   = document.getElementById('av-vin').value.trim();
         const brand = document.getElementById('av-brand').value.trim();
         const model = document.getElementById('av-model').value.trim();
-        if (!plate || !brand || !model) { Toast.warn('Immatriculation, marque et modèle sont obligatoires.'); return; }
-        const vehicles = DB.get('vehicles');
-        const num = 'VEH-2026-' + String(vehicles.length + 1).padStart(5, '0');
-        const driverId = document.getElementById('av-driver').value || null;
-        DB.insert('vehicles', {
-          id: DB.genId('veh'), vehicleNumber: num, contractId: 'CTR-2024-00042', companyId: 'cmp-001',
-          licensePlate: plate, vin: document.getElementById('av-vin').value.trim(),
-          brand, model, year: parseInt(document.getElementById('av-year').value) || new Date().getFullYear(),
-          vehicleType: document.getElementById('av-type').value,
-          fuelType: document.getElementById('av-fuel').value,
-          color: '', status: 'active',
-          acquisitionType: document.getElementById('av-acq').value,
-          acquisitionDate: document.getElementById('av-date').value,
-          purchasePrice: parseFloat(document.getElementById('av-price').value) || 0,
-          mileageCurrent: 0, driverId,
-          critAir: document.getElementById('av-crit').value,
-          insuranceExpiry: '', ctExpiry: '',
-          aiRiskScore: 0, aiRiskPart: null,
-          createdAt: new Date().toISOString()
-        });
-        // Assign vehicle to driver
-        if (driverId) DB.update('drivers', driverId, { assignedVehicleId: DB.get('vehicles')[0].id });
-        Pages.vehicles?.render();
-        Pages.dashboard?.render();
-        this.updateSidebar();
-        Modal.close();
-        Toast.success(`✅ ${plate} ajouté avec le n° ${num}`);
+        if (!plate || !vin || !brand || !model) {
+          Toast.warn('Immatriculation, VIN, marque et modèle sont obligatoires.');
+          return;
+        }
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Enregistrement...';
+        try {
+          const dto = {
+            licensePlate: plate, vin, brand, model,
+            year: parseInt(document.getElementById('av-year').value) || new Date().getFullYear(),
+            vehicleType:    document.getElementById('av-type').value,
+            fuelType:       document.getElementById('av-fuel').value,
+            acquisitionType: document.getElementById('av-acq').value,
+            purchasePrice:  parseFloat(document.getElementById('av-price').value) || undefined,
+            acquisitionDate: document.getElementById('av-date').value || undefined,
+            color:   document.getElementById('av-color').value || undefined,
+            critAir: document.getElementById('av-crit').value,
+            driverId: document.getElementById('av-driver').value || undefined,
+          };
+          await API.post('/vehicles', dto);
+          await Pages.vehicles?.render();
+          Pages.dashboard?.render();
+          Modal.close();
+          Toast.success(`✅ ${plate} ajouté`);
+        } catch (e) {
+          Toast.warn('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Enregistrer';
+        }
       }
     });
   },

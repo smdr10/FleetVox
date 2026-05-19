@@ -1,40 +1,58 @@
 // ══════════════════════════════════════════════════════
-// pages/vehicles.js
+// pages/vehicles.js — connecté à l'API backend
 // ══════════════════════════════════════════════════════
 
 Pages.vehicles = {
   currentFilter: 'all',
+  _cache: [],  // véhicules chargés depuis l'API
 
-  render(filter) {
-    if (filter) this.currentFilter = filter;
-    let vehicles = DB.get('vehicles');
-    if (this.currentFilter !== 'all') vehicles = vehicles.filter(v => v.status === this.currentFilter);
+  async render(filter) {
+    if (filter !== undefined) this.currentFilter = filter;
+    const status = (this.currentFilter && this.currentFilter !== 'all')
+      ? this.currentFilter.toUpperCase()
+      : null;
+    const url = '/vehicles' + (status ? '?status=' + status : '');
 
-    document.getElementById('nb-vehicles').textContent = DB.get('vehicles').length;
+    try {
+      this._cache = await API.get(url);
+    } catch (e) {
+      this._cache = [];
+      Toast.warn('Impossible de charger les véhicules : ' + e.message);
+    }
 
-    document.getElementById('vehicles-tbody').innerHTML = vehicles.length ? vehicles.map(v => {
-      const drv = v.driverId ? DB.find('drivers', v.driverId) : null;
-      const drvName = drv ? `${drv.firstName} ${drv.lastName}` : `<span style="color:var(--muted)">Non affecté</span>`;
-      const aiBar = v.aiRiskScore
-        ? `<div style="display:flex;align-items:center;gap:6px;"><div class="risk-bar" style="width:50px;"><div class="risk-fill ${H.riskClass(v.aiRiskScore)}" style="width:${v.aiRiskScore}%"></div></div><span style="font-size:11px;">${v.aiRiskScore}%</span></div>`
-        : '<span style="color:var(--muted);font-size:12px;">—</span>';
-      return `<tr>
-        <td>${H.ctag(v.vehicleNumber)}</td>
-        <td><strong>${v.licensePlate}</strong></td>
-        <td>${H.fuelIcon(v.fuelType)} ${v.brand} ${v.model} ${v.year}</td>
-        <td>${v.vehicleType}</td>
-        <td>${drvName}</td>
-        <td>${H.ctag(v.contractId)}</td>
-        <td class="mono">${H.km(v.mileageCurrent)}</td>
-        <td>${H.ctStatus(v.ctExpiry)} <span style="font-size:10px;color:var(--muted);">${H.date(v.ctExpiry)}</span></td>
-        <td>${aiBar}</td>
-        <td>${H.pill(v.status)}</td>
-        <td style="white-space:nowrap;">
-          <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openDetail('${v.id}')">👁</button>
-          <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openEdit('${v.id}')">✏️</button>
-        </td>
-      </tr>`;
-    }).join('') : `<tr><td colspan="11">${H.empty('🚗','Aucun véhicule dans cette catégorie')}</td></tr>`;
+    document.getElementById('nb-vehicles').textContent = this._cache.length;
+
+    document.getElementById('vehicles-tbody').innerHTML = this._cache.length
+      ? this._cache.map(v => {
+          const drvName = v.driver
+            ? `${v.driver.firstName} ${v.driver.lastName}`
+            : `<span style="color:var(--muted)">Non affecté</span>`;
+          const aiBar = v.aiRiskScore
+            ? `<div style="display:flex;align-items:center;gap:6px;">
+                 <div class="risk-bar" style="width:50px;">
+                   <div class="risk-fill ${H.riskClass(v.aiRiskScore)}" style="width:${v.aiRiskScore}%"></div>
+                 </div>
+                 <span style="font-size:11px;">${v.aiRiskScore}%</span>
+               </div>`
+            : '<span style="color:var(--muted);font-size:12px;">—</span>';
+          return `<tr>
+            <td>${H.ctag(v.vehicleNumber)}</td>
+            <td><strong>${v.licensePlate}</strong></td>
+            <td>${H.fuelIcon(v.fuelType)} ${v.brand} ${v.model} ${v.year}</td>
+            <td>${v.vehicleType}</td>
+            <td>${drvName}</td>
+            <td>${v.contractId ? H.ctag(v.contractId) : '<span style="color:var(--muted)">—</span>'}</td>
+            <td class="mono">${H.km(v.mileageCurrent)}</td>
+            <td>${H.ctStatus(v.ctExpiry)} <span style="font-size:10px;color:var(--muted);">${H.date(v.ctExpiry)}</span></td>
+            <td>${aiBar}</td>
+            <td>${H.pill(v.status)}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openDetail('${v.id}')">👁</button>
+              <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openEdit('${v.id}')">✏️</button>
+            </td>
+          </tr>`;
+        }).join('')
+      : `<tr><td colspan="11">${H.empty('🚗', 'Aucun véhicule dans cette catégorie')}</td></tr>`;
   },
 
   filterTab(f, el) {
@@ -44,54 +62,35 @@ Pages.vehicles = {
   },
 
   openDetail(id) {
-    const v = DB.find('vehicles', id);
+    const v = this._cache.find(x => x.id === id);
     if (!v) return;
-    const drv = v.driverId ? DB.find('drivers', v.driverId) : null;
-    const fuel = DB.findBy('fuel', 'vehicleId', id);
-    const maint = DB.findBy('maintenance', 'vehicleId', id);
-    const fuelCost = fuel.reduce((s,f) => s + f.totalCost, 0);
-    const maintCost = maint.reduce((s,m) => s + m.totalCost, 0);
 
     Modal.open({
       icon: '🚗',
       title: `${v.vehicleNumber} — ${v.licensePlate}`,
       body: `
         <div class="detail-grid">
-          <div><div class="form-label">Marque / Modèle</div><div>${v.brand} ${v.model} ${v.year} · ${v.color}</div></div>
-          <div><div class="form-label">Contrat</div>${H.ctag(v.contractId)}</div>
+          <div><div class="form-label">Marque / Modèle</div><div>${v.brand} ${v.model} ${v.year}${v.color ? ' · ' + v.color : ''}</div></div>
+          <div><div class="form-label">Contrat</div>${v.contractId ? H.ctag(v.contractId) : '—'}</div>
           <div><div class="form-label">Kilométrage</div><div class="mono">${H.km(v.mileageCurrent)}</div></div>
           <div><div class="form-label">Statut</div>${H.pill(v.status)}</div>
-          <div><div class="form-label">Conducteur</div><div>${drv ? `${drv.firstName} ${drv.lastName}` : 'Non affecté'}</div></div>
-          <div><div class="form-label">Carburant</div><div>${H.fuelIcon(v.fuelType)} ${v.fuelType}</div></div>
+          <div><div class="form-label">Conducteur</div><div>${v.driver ? `${v.driver.firstName} ${v.driver.lastName}` : 'Non affecté'}</div></div>
+          <div><div class="form-label">Carburant</div><div>${H.fuelIcon(v.fuelType)} ${H.fuelLabel(v.fuelType)}</div></div>
           <div><div class="form-label">Acquisition</div><div>${H.acqLabel(v.acquisitionType)} · ${H.eur(v.purchasePrice)}</div></div>
           <div><div class="form-label">VIN</div><div class="mono" style="font-size:10px;">${v.vin || '—'}</div></div>
           <div><div class="form-label">CT</div>${H.ctStatus(v.ctExpiry)} ${H.date(v.ctExpiry)}</div>
           <div><div class="form-label">Assurance</div>${H.ctStatus(v.insuranceExpiry)} ${H.date(v.insuranceExpiry)}</div>
-          <div><div class="form-label">Crit'Air</div><span class="pill pill-blue">Crit'Air ${v.critAir}</span></div>
+          <div><div class="form-label">Crit'Air</div>${v.critAir ? `<span class="pill pill-blue">Crit'Air ${v.critAir}</span>` : '—'}</div>
           <div><div class="form-label">Mise en service</div>${H.date(v.acquisitionDate)}</div>
         </div>
-        <div class="divider"></div>
         ${v.aiRiskScore > 0 ? `
+          <div class="divider"></div>
           <div class="ai-card">
             <div class="ai-tag">🤖 IA — Prédiction maintenance</div>
             <div class="ai-title">${v.aiRiskPart || 'Anomalie'} — Score de risque : ${v.aiRiskScore}%</div>
             <div class="ai-desc">Intervention recommandée dans les 12 prochains jours.</div>
             <div class="risk-bar"><div class="risk-fill ${H.riskClass(v.aiRiskScore)}" style="width:${v.aiRiskScore}%"></div></div>
-          </div>` : ''}
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;">
-          <div style="background:var(--surface2);padding:12px;border-radius:8px;text-align:center;">
-            <div style="font-size:20px;font-weight:800;color:var(--accent);">${maint.length}</div>
-            <div style="font-size:11px;color:var(--muted);">Maintenances</div>
-          </div>
-          <div style="background:var(--surface2);padding:12px;border-radius:8px;text-align:center;">
-            <div style="font-size:20px;font-weight:800;color:var(--accent2);">${fuel.length}</div>
-            <div style="font-size:11px;color:var(--muted);">Pleins enregistrés</div>
-          </div>
-          <div style="background:var(--surface2);padding:12px;border-radius:8px;text-align:center;">
-            <div style="font-size:18px;font-weight:800;color:var(--warn);">${H.eur(fuelCost + maintCost)}</div>
-            <div style="font-size:11px;color:var(--muted);">Coût total</div>
-          </div>
-        </div>`,
+          </div>` : ''}`,
       onSave: null,
       saveLabel: '',
       wide: true
@@ -103,57 +102,84 @@ Pages.vehicles = {
   },
 
   openEdit(id) {
-    const v = DB.find('vehicles', id);
+    const v = this._cache.find(x => x.id === id);
     if (!v) return;
-    const drivers = DB.get('drivers');
+    const drivers = DB.get('drivers'); // liste locale — sera API quand le module Drivers sera fait
+
     Modal.open({
       icon: '✏️',
       title: `Modifier — ${v.licensePlate}`,
       body: `
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Immatriculation</label><input class="form-input" id="ev-plate" value="${v.licensePlate}"/></div>
-          <div class="form-group"><label class="form-label">Kilométrage actuel</label><input class="form-input" id="ev-mile" type="number" value="${v.mileageCurrent}"/></div>
+          <div class="form-group"><label class="form-label">Immatriculation</label>
+            <input class="form-input" id="ev-plate" value="${v.licensePlate}"/></div>
+          <div class="form-group"><label class="form-label">Kilométrage actuel</label>
+            <input class="form-input" id="ev-mile" type="number" value="${v.mileageCurrent}"/></div>
         </div>
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Statut</label>
             <select class="form-input" id="ev-status">
-              <option value="active" ${v.status==='active'?'selected':''}>Actif</option>
-              <option value="suspended" ${v.status==='suspended'?'selected':''}>Suspendu</option>
-              <option value="archived" ${v.status==='archived'?'selected':''}>Archivé</option>
+              <option value="ACTIVE"    ${v.status === 'ACTIVE'    ? 'selected' : ''}>Actif</option>
+              <option value="SUSPENDED" ${v.status === 'SUSPENDED' ? 'selected' : ''}>Suspendu</option>
+              <option value="ALERT"     ${v.status === 'ALERT'     ? 'selected' : ''}>En alerte</option>
+              <option value="ARCHIVED"  ${v.status === 'ARCHIVED'  ? 'selected' : ''}>Archivé</option>
             </select>
           </div>
           <div class="form-group"><label class="form-label">Conducteur assigné</label>
             <select class="form-input" id="ev-driver">
               <option value="">— Non affecté —</option>
-              ${drivers.map(d => `<option value="${d.id}" ${v.driverId===d.id?'selected':''}>${d.firstName} ${d.lastName}</option>`).join('')}
+              ${drivers.map(d => `<option value="${d.id}" ${v.driverId === d.id ? 'selected' : ''}>${d.firstName} ${d.lastName}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Expiration CT</label><input class="form-input" id="ev-ct" type="date" value="${v.ctExpiry || ''}"/></div>
-          <div class="form-group"><label class="form-label">Expiration assurance</label><input class="form-input" id="ev-ins" type="date" value="${v.insuranceExpiry || ''}"/></div>
+          <div class="form-group"><label class="form-label">Couleur</label>
+            <input class="form-input" id="ev-color" value="${v.color || ''}"/></div>
+          <div class="form-group"><label class="form-label">Crit'Air</label>
+            <select class="form-input" id="ev-crit">
+              ${['E','1','2','3','4','5'].map(c => `<option ${v.critAir===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
         </div>
-        <div class="form-group"><label class="form-label">Score risque IA (0–100)</label><input class="form-input" id="ev-ai" type="number" min="0" max="100" value="${v.aiRiskScore || 0}"/></div>
-        <div class="form-group"><label class="form-label">Pièce à risque (IA)</label><input class="form-input" id="ev-aipart" value="${v.aiRiskPart || ''}"/></div>
-      `,
-      onSave: () => {
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Expiration CT</label>
+            <input class="form-input" id="ev-ct" type="date" value="${v.ctExpiry ? v.ctExpiry.slice(0,10) : ''}"/></div>
+          <div class="form-group"><label class="form-label">Expiration assurance</label>
+            <input class="form-input" id="ev-ins" type="date" value="${v.insuranceExpiry ? v.insuranceExpiry.slice(0,10) : ''}"/></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Score risque IA (0–100)</label>
+            <input class="form-input" id="ev-ai" type="number" min="0" max="100" value="${v.aiRiskScore || 0}"/></div>
+          <div class="form-group"><label class="form-label">Pièce à risque (IA)</label>
+            <input class="form-input" id="ev-aipart" value="${v.aiRiskPart || ''}"/></div>
+        </div>`,
+      onSave: async () => {
         const plate = document.getElementById('ev-plate').value.trim().toUpperCase();
         if (!plate) { Toast.warn('Immatriculation obligatoire'); return; }
-        DB.update('vehicles', id, {
-          licensePlate: plate,
-          mileageCurrent: parseInt(document.getElementById('ev-mile').value) || v.mileageCurrent,
-          status: document.getElementById('ev-status').value,
-          driverId: document.getElementById('ev-driver').value || null,
-          ctExpiry: document.getElementById('ev-ct').value || v.ctExpiry,
-          insuranceExpiry: document.getElementById('ev-ins').value || v.insuranceExpiry,
-          aiRiskScore: parseInt(document.getElementById('ev-ai').value) || 0,
-          aiRiskPart: document.getElementById('ev-aipart').value || null,
-        });
-        this.render();
-        Pages.dashboard.render();
-        Modal.close();
-        Toast.success(`✅ ${plate} mis à jour`);
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Enregistrement...';
+        try {
+          await API.patch('/vehicles/' + id, {
+            licensePlate: plate,
+            mileageCurrent: parseInt(document.getElementById('ev-mile').value) || v.mileageCurrent,
+            status: document.getElementById('ev-status').value,
+            driverId: document.getElementById('ev-driver').value || null,
+            color: document.getElementById('ev-color').value || null,
+            critAir: document.getElementById('ev-crit').value,
+            ctExpiry: document.getElementById('ev-ct').value || null,
+            insuranceExpiry: document.getElementById('ev-ins').value || null,
+            aiRiskScore: parseInt(document.getElementById('ev-ai').value) || 0,
+            aiRiskPart: document.getElementById('ev-aipart').value || null,
+          });
+          await this.render();
+          Pages.dashboard?.render();
+          Modal.close();
+          Toast.success(`✅ ${plate} mis à jour`);
+        } catch (e) {
+          Toast.warn('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Enregistrer';
+        }
       }
     });
-  }
+  },
 };

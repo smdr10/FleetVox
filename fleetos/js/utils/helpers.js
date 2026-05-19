@@ -19,8 +19,9 @@ const H = {
   km(n) { return new Intl.NumberFormat('fr-FR').format(n || 0) + ' km'; },
   pct(n) { return `${n}%`; },
 
-  // Status pills
+  // Status pills — accepte lowercase ET UPPERCASE
   pill(status) {
+    const s = (status || '').toLowerCase();
     const map = {
       active: '<span class="pill pill-green"><span class="pill-dot"></span>Actif</span>',
       suspended: '<span class="pill pill-gray"><span class="pill-dot"></span>Suspendu</span>',
@@ -42,12 +43,13 @@ const H = {
       resolved: '<span class="pill pill-green">Résolu</span>',
       active_contract: '<span class="pill pill-green"><span class="pill-dot"></span>Actif</span>',
     };
-    return map[status] || `<span class="pill pill-gray">${status}</span>`;
+    return map[s] || `<span class="pill pill-gray">${status}</span>`;
   },
 
   sevPill(s) {
-    if (s === 'critical') return '<span class="pill pill-red">🔴 Critique</span>';
-    if (s === 'urgent') return '<span class="pill pill-warn">🟠 Urgent</span>';
+    const v = (s || '').toLowerCase();
+    if (v === 'critical') return '<span class="pill pill-red">🔴 Critique</span>';
+    if (v === 'urgent')   return '<span class="pill pill-warn">🟠 Urgent</span>';
     return '<span class="pill pill-yellow">🟡 Attention</span>';
   },
 
@@ -60,11 +62,18 @@ const H = {
   },
 
   fuelIcon(type) {
-    return { diesel: '⛽', gasoline: '⛽', electric: '⚡', hybrid: '🔋', lpg: '💨' }[type] || '⛽';
+    const t = (type || '').toLowerCase();
+    return { diesel: '⛽', petrol: '⛽', gasoline: '⛽', electric: '⚡', hybrid: '🔋', lpg: '💨' }[t] || '⛽';
+  },
+
+  fuelLabel(type) {
+    const t = (type || '').toLowerCase();
+    return { diesel: 'Diesel', petrol: 'Essence', gasoline: 'Essence', electric: 'Électrique', hybrid: 'Hybride', lpg: 'GPL' }[t] || type;
   },
 
   acqLabel(type) {
-    return { purchase: 'Achat', leasing: 'Leasing', lld: 'LLD', loa: 'LOA' }[type] || type;
+    const t = (type || '').toLowerCase();
+    return { purchase: 'Achat', leasing: 'Leasing', lld: 'LLD', loa: 'LOA' }[t] || type;
   },
 
   profileLabel(p) {
