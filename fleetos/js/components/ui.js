@@ -92,6 +92,10 @@ const Modal = {
     document.getElementById('modalIcon').textContent = icon;
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = body;
+    // Toujours restaurer le footer par défaut — openDetail() l'écrase avec innerHTML
+    document.getElementById('modalFooter').innerHTML =
+      '<button class="btn btn-ghost btn-sm" onclick="Modal.close()">Annuler</button>' +
+      '<button class="btn btn-primary btn-sm" id="modalSaveBtn" onclick="Modal.save()">Enregistrer</button>';
     document.getElementById('modalSaveBtn').textContent = saveLabel;
     document.getElementById('modalSaveBtn').style.display = onSave ? '' : 'none';
     document.getElementById('modal').style.maxWidth = wide ? '680px' : '520px';

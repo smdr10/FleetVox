@@ -101,10 +101,11 @@ Pages.vehicles = {
     `;
   },
 
-  openEdit(id) {
+  async openEdit(id) {
     const v = this._cache.find(x => x.id === id);
     if (!v) return;
-    const drivers = DB.get('drivers'); // liste locale — sera API quand le module Drivers sera fait
+    let drivers = [];
+    try { drivers = await API.get('/drivers'); } catch (e) { /* pas bloquant */ }
 
     Modal.open({
       icon: '✏️',
@@ -128,7 +129,10 @@ Pages.vehicles = {
           <div class="form-group"><label class="form-label">Conducteur assigné</label>
             <select class="form-input" id="ev-driver">
               <option value="">— Non affecté —</option>
-              ${drivers.map(d => `<option value="${d.id}" ${v.driverId === d.id ? 'selected' : ''}>${d.firstName} ${d.lastName}</option>`).join('')}
+              ${drivers
+                .filter(d => !d.assignedVehicle || d.assignedVehicle.id === v.id)
+                .map(d => `<option value="${d.id}" ${v.driver?.id === d.id ? 'selected' : ''}>${d.firstName} ${d.lastName}</option>`)
+                .join('')}
             </select>
           </div>
         </div>

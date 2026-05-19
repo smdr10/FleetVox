@@ -63,8 +63,10 @@ const App = {
   },
 
   // ── GLOBAL ADD ACTIONS ──
-  openAddVehicle() {
-    const drivers = DB.get('drivers');
+  async openAddVehicle() {
+    let drivers = [];
+    try { drivers = await API.get('/drivers'); } catch (e) { /* pas bloquant */ }
+
     Modal.open({
       icon: '🚗', title: 'Ajouter un véhicule',
       body: `
@@ -123,7 +125,7 @@ const App = {
         <div class="form-group"><label class="form-label">Conducteur assigné</label>
           <select class="form-input" id="av-driver">
             <option value="">— Aucun —</option>
-            ${drivers.map(d => `<option value="${d.id}">${d.firstName} ${d.lastName}</option>`).join('')}
+            ${drivers.filter(d => !d.assignedVehicle).map(d => `<option value="${d.id}">${d.firstName} ${d.lastName}</option>`).join('')}
           </select>
         </div>
         <div style="background:rgba(0,229,160,0.05);border:1px solid rgba(0,229,160,0.15);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);margin-top:4px;">
