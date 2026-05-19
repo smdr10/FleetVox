@@ -167,8 +167,13 @@ const App = {
     });
   },
 
-  openAddDriver() {
-    const vehicles = DB.get('vehicles').filter(v => v.status === 'active');
+  async openAddDriver() {
+    let vehicles = [];
+    try {
+      const all = await API.get('/vehicles');
+      vehicles = all.filter(v => v.status === 'ACTIVE' && !v.driver);
+    } catch (e) { /* pas bloquant */ }
+
     Modal.open({
       icon: '👤', title: 'Ajouter un conducteur',
       body: `
@@ -177,17 +182,21 @@ const App = {
           <div class="form-group"><label class="form-label">Nom *</label><input class="form-input" id="ad-last" placeholder="DUPONT"/></div>
         </div>
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="ad-email" type="email" placeholder="jean@company.fr"/></div>
+          <div class="form-group"><label class="form-label">Email *</label><input class="form-input" id="ad-email" type="email" placeholder="jean@company.fr"/></div>
           <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" id="ad-phone" placeholder="+33 6 12 34 56 78"/></div>
         </div>
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Catégorie permis *</label><input class="form-input" id="ad-cat" placeholder="B, C"/></div>
-          <div class="form-group"><label class="form-label">N° Permis</label><input class="form-input" id="ad-licnum" placeholder="12AB34567890"/></div>
+          <div class="form-group"><label class="form-label">N° Permis *</label><input class="form-input" id="ad-licnum" placeholder="12AB34567890"/></div>
+          <div class="form-group"><label class="form-label">Catégorie permis</label><input class="form-input" id="ad-cat" placeholder="B, C"/></div>
         </div>
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Expiration permis</label><input class="form-input" id="ad-licexp" type="date"/></div>
           <div class="form-group"><label class="form-label">Type contrat</label>
-            <select class="form-input" id="ad-emptype"><option value="employee">Employé</option><option value="contractor">Prestataire</option><option value="external">Externe</option></select>
+            <select class="form-input" id="ad-emptype">
+              <option value="employee">Employé</option>
+              <option value="contractor">Prestataire</option>
+              <option value="external">Externe</option>
+            </select>
           </div>
         </div>
         <div class="form-group"><label class="form-label">Véhicule assigné</label>
@@ -196,31 +205,37 @@ const App = {
             ${vehicles.map(v => `<option value="${v.id}">${v.licensePlate} — ${v.brand} ${v.model}</option>`).join('')}
           </select>
         </div>`,
-      onSave: () => {
-        const first = document.getElementById('ad-first').value.trim();
-        const last  = document.getElementById('ad-last').value.trim().toUpperCase();
-        if (!first || !last) { Toast.warn('Prénom et nom obligatoires.'); return; }
-        const vehId = document.getElementById('ad-veh').value || null;
-        const newDriver = {
-          id: DB.genId('drv'), companyId: 'cmp-001', userId: null,
-          firstName: first, lastName: last,
-          email: document.getElementById('ad-email').value.trim(),
-          phone: document.getElementById('ad-phone').value.trim(),
-          licenseCategory: document.getElementById('ad-cat').value,
-          licenseNumber: document.getElementById('ad-licnum').value,
-          licenseExpiresAt: document.getElementById('ad-licexp').value,
-          licensePoints: 12, licenseCountry: 'France',
-          hasAdr: false, hasFimo: false, hasFcos: false,
-          employmentType: document.getElementById('ad-emptype').value,
-          status: 'active', drivingScore: 70, drivingProfile: 'normal',
-          assignedVehicleId: vehId, createdAt: new Date().toISOString()
-        };
-        DB.insert('drivers', newDriver);
-        if (vehId) DB.update('vehicles', vehId, { driverId: newDriver.id });
-        Pages.drivers?.render();
-        Pages.dashboard?.render();
-        Modal.close();
-        Toast.success(`✅ ${first} ${last} ajouté`);
+      onSave: async () => {
+        const first  = document.getElementById('ad-first').value.trim();
+        const last   = document.getElementById('ad-last').value.trim().toUpperCase();
+        const email  = document.getElementById('ad-email').value.trim();
+        const licnum = document.getElementById('ad-licnum').value.trim();
+        if (!first || !last || !email || !licnum) {
+          Toast.warn('Prénom, nom, email et n° de permis sont obligatoires.');
+          return;
+        }
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Enregistrement...';
+        try {
+          await API.post('/drivers', {
+            firstName: first,
+            lastName: last,
+            email,
+            phone: document.getElementById('ad-phone').value.trim() || undefined,
+            licenseNumber: licnum,
+            licenseCategory: document.getElementById('ad-cat').value.trim() || undefined,
+            licenseExpiresAt: document.getElementById('ad-licexp').value || undefined,
+            employmentType: document.getElementById('ad-emptype').value,
+            vehicleId: document.getElementById('ad-veh').value || undefined,
+          });
+          await Pages.drivers?.render();
+          Pages.dashboard?.render();
+          Modal.close();
+          Toast.success(`✅ ${first} ${last} ajouté`);
+        } catch (e) {
+          Toast.warn('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Enregistrer';
+        }
       }
     });
   },

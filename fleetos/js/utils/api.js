@@ -1,0 +1,37 @@
+// ══════════════════════════════════════════════════════
+// api.js — Client HTTP vers le backend NestJS
+// ══════════════════════════════════════════════════════
+
+const API = {
+  BASE: 'http://localhost:3000/api',
+  TOKEN_KEY: 'fleetos_token',
+
+  getToken()        { return localStorage.getItem(this.TOKEN_KEY); },
+  setToken(token)   { localStorage.setItem(this.TOKEN_KEY, token); },
+  clearToken()      { localStorage.removeItem(this.TOKEN_KEY); },
+
+  async request(method, path, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = this.getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(this.BASE + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'Erreur serveur');
+      throw new Error(msg);
+    }
+    return data;
+  },
+
+  post(path, body)   { return this.request('POST',   path, body); },
+  get(path)          { return this.request('GET',    path); },
+  put(path, body)    { return this.request('PUT',    path, body); },
+  patch(path, body)  { return this.request('PATCH',  path, body); },
+  delete(path)       { return this.request('DELETE', path); },
+};
