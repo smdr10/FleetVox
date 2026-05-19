@@ -2,8 +2,7 @@
 // app.js — Main application controller
 // ══════════════════════════════════════════════════════
 
-// Page registry
-const Pages = {};
+// Page registry — initialisé dans index.html avant les pages
 
 const App = {
 
