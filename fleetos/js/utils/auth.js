@@ -7,13 +7,17 @@ const Auth = {
   SESSION_KEY: 'fms_session',
 
   init() {
-    const raw = localStorage.getItem(this.SESSION_KEY);
-    if (raw) {
+    const raw   = localStorage.getItem(this.SESSION_KEY);
+    const token = localStorage.getItem('fleetos_token');
+    // Session valide seulement si on a aussi le token JWT (auth API)
+    if (raw && token) {
       try {
         this.currentUser = JSON.parse(raw);
-        return true; // already logged in
-      } catch { this.logout(); }
+        return true;
+      } catch { /* session corrompue */ }
     }
+    // Ancienne session localStorage sans token → on purge
+    this.logout();
     return false;
   },
 

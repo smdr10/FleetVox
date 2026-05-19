@@ -56,8 +56,8 @@ const Router = {
     } else {
       addBtn.style.display = 'none';
     }
-    // Render page
-    if (Pages[page]) Pages[page].render();
+    // Render page (render() peut être async)
+    if (Pages[page]) Promise.resolve(Pages[page].render()).catch(e => console.error('render error:', e));
   }
 };
 
