@@ -49,6 +49,7 @@ Pages.vehicles = {
             <td style="white-space:nowrap;">
               <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openDetail('${v.id}')">👁</button>
               <button class="btn btn-ghost btn-sm" onclick="Pages.vehicles.openEdit('${v.id}')">✏️</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="Pages.vehicles.confirmDelete('${v.id}','${v.licensePlate}')">🗑</button>
             </td>
           </tr>`;
         }).join('')
@@ -182,6 +183,31 @@ Pages.vehicles = {
         } catch (e) {
           Toast.warn('Erreur : ' + e.message);
           btn.disabled = false; btn.textContent = 'Enregistrer';
+        }
+      }
+    });
+  },
+
+  confirmDelete(id, label) {
+    Modal.open({
+      icon: '🗑',
+      title: 'Supprimer le véhicule',
+      body: `<p style="margin:0;line-height:1.6">Voulez-vous vraiment supprimer <strong>${label}</strong> ?<br>
+             <span style="color:var(--danger);font-size:13px;">Cette action est irréversible. Le véhicule sera désassocié de son conducteur.</span></p>`,
+      saveLabel: 'Supprimer',
+      onSave: async () => {
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Suppression...';
+        btn.style.background = 'var(--danger)';
+        try {
+          await API.delete('/vehicles/' + id);
+          await this.render();
+          Pages.dashboard?.render();
+          Modal.close();
+          Toast.success(`🗑 ${label} supprimé`);
+        } catch (e) {
+          Toast.warn('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Supprimer';
         }
       }
     });
