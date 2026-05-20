@@ -69,6 +69,7 @@ const App = {
 
     Modal.open({
       icon: '🚗', title: 'Ajouter un véhicule',
+      wide: true,
       body: `
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Immatriculation *</label><input class="form-input" id="av-plate" placeholder="AB-123-CD"/></div>
@@ -106,12 +107,18 @@ const App = {
               <option value="LOA">LOA</option>
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Prix d'achat (€)</label>
-            <input class="form-input" id="av-price" type="number" placeholder="25000"/></div>
-        </div>
-        <div class="form-grid-3">
           <div class="form-group"><label class="form-label">Date mise en service</label>
             <input class="form-input" id="av-date" type="date"/></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group"><label class="form-label">Prix d'achat (€)</label>
+            <input class="form-input" id="av-price" type="number" placeholder="25000"/></div>
+          <div class="form-group"><label class="form-label">Valeur résiduelle (€)</label>
+            <input class="form-input" id="av-resid" type="number" placeholder="8000"/></div>
+          <div class="form-group"><label class="form-label">Kilométrage initial</label>
+            <input class="form-input" id="av-mile" type="number" placeholder="0"/></div>
+        </div>
+        <div class="form-grid-3">
           <div class="form-group"><label class="form-label">Couleur</label>
             <input class="form-input" id="av-color" placeholder="Blanc"/></div>
           <div class="form-group"><label class="form-label">Crit'Air</label>
@@ -121,6 +128,14 @@ const App = {
               <option value="4">4</option><option value="5">5</option>
             </select>
           </div>
+          <div class="form-group"><label class="form-label">N° Contrat</label>
+            <input class="form-input" id="av-contract" placeholder="CTR-2024-00042"/></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Expiration CT</label>
+            <input class="form-input" id="av-ct" type="date"/></div>
+          <div class="form-group"><label class="form-label">Expiration assurance</label>
+            <input class="form-input" id="av-ins" type="date"/></div>
         </div>
         <div class="form-group"><label class="form-label">Conducteur assigné</label>
           <select class="form-input" id="av-driver">
@@ -144,16 +159,24 @@ const App = {
         btn.disabled = true; btn.textContent = 'Enregistrement...';
         try {
           const dto = {
-            licensePlate: plate, vin, brand, model,
-            year: parseInt(document.getElementById('av-year').value) || new Date().getFullYear(),
-            vehicleType:    document.getElementById('av-type').value,
-            fuelType:       document.getElementById('av-fuel').value,
+            licensePlate:    plate,
+            vin,
+            brand,
+            model,
+            year:            parseInt(document.getElementById('av-year').value) || new Date().getFullYear(),
+            vehicleType:     document.getElementById('av-type').value,
+            fuelType:        document.getElementById('av-fuel').value,
             acquisitionType: document.getElementById('av-acq').value,
-            purchasePrice:  parseFloat(document.getElementById('av-price').value) || undefined,
             acquisitionDate: document.getElementById('av-date').value || undefined,
-            color:   document.getElementById('av-color').value || undefined,
-            critAir: document.getElementById('av-crit').value,
-            driverId: document.getElementById('av-driver').value || undefined,
+            purchasePrice:   parseFloat(document.getElementById('av-price').value) || undefined,
+            residualValue:   parseFloat(document.getElementById('av-resid').value) || undefined,
+            mileageCurrent:  parseInt(document.getElementById('av-mile').value) || 0,
+            color:           document.getElementById('av-color').value.trim() || undefined,
+            critAir:         document.getElementById('av-crit').value,
+            contractId:      document.getElementById('av-contract').value.trim() || undefined,
+            ctExpiry:        document.getElementById('av-ct').value || undefined,
+            insuranceExpiry: document.getElementById('av-ins').value || undefined,
+            driverId:        document.getElementById('av-driver').value || undefined,
           };
           await API.post('/vehicles', dto);
           await Pages.vehicles?.render();
@@ -177,6 +200,7 @@ const App = {
 
     Modal.open({
       icon: '👤', title: 'Ajouter un conducteur',
+      wide: true,
       body: `
         <div class="form-grid-2">
           <div class="form-group"><label class="form-label">Prénom *</label><input class="form-input" id="ad-first" placeholder="Jean"/></div>
@@ -187,11 +211,8 @@ const App = {
           <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" id="ad-phone" placeholder="+33 6 12 34 56 78"/></div>
         </div>
         <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">N° Permis *</label><input class="form-input" id="ad-licnum" placeholder="12AB34567890"/></div>
-          <div class="form-group"><label class="form-label">Catégorie permis</label><input class="form-input" id="ad-cat" placeholder="B, C"/></div>
-        </div>
-        <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Expiration permis</label><input class="form-input" id="ad-licexp" type="date"/></div>
+          <div class="form-group"><label class="form-label">Date de naissance</label>
+            <input class="form-input" id="ad-birth" type="date"/></div>
           <div class="form-group"><label class="form-label">Type contrat</label>
             <select class="form-input" id="ad-emptype">
               <option value="employee">Employé</option>
@@ -199,6 +220,41 @@ const App = {
               <option value="external">Externe</option>
             </select>
           </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">N° Permis *</label><input class="form-input" id="ad-licnum" placeholder="12AB34567890"/></div>
+          <div class="form-group"><label class="form-label">Catégorie permis</label><input class="form-input" id="ad-cat" placeholder="B, C, CE"/></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group"><label class="form-label">Date délivrance</label>
+            <input class="form-input" id="ad-liciss" type="date"/></div>
+          <div class="form-group"><label class="form-label">Expiration permis</label>
+            <input class="form-input" id="ad-licexp" type="date"/></div>
+          <div class="form-group"><label class="form-label">Points (0–12)</label>
+            <input class="form-input" id="ad-points" type="number" min="0" max="12" value="12"/></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Score conduite (0–100)</label>
+            <input class="form-input" id="ad-score" type="number" min="0" max="100" placeholder="70"/></div>
+          <div class="form-group"><label class="form-label">Profil de conduite</label>
+            <select class="form-input" id="ad-profile">
+              <option value="normal">Normal</option>
+              <option value="cautious">Prudent</option>
+              <option value="economic">Économique</option>
+              <option value="aggressive">Agressif</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;margin-bottom:12px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="ad-adr"> ADR
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="ad-fimo"> FIMO
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+            <input type="checkbox" id="ad-fcos"> FCos
+          </label>
         </div>
         <div class="form-group"><label class="form-label">Véhicule assigné</label>
           <select class="form-input" id="ad-veh">
@@ -219,15 +275,23 @@ const App = {
         btn.disabled = true; btn.textContent = 'Enregistrement...';
         try {
           await API.post('/drivers', {
-            firstName: first,
-            lastName: last,
+            firstName:       first,
+            lastName:        last,
             email,
-            phone: document.getElementById('ad-phone').value.trim() || undefined,
-            licenseNumber: licnum,
+            phone:           document.getElementById('ad-phone').value.trim() || undefined,
+            birthDate:       document.getElementById('ad-birth').value || undefined,
+            licenseNumber:   licnum,
             licenseCategory: document.getElementById('ad-cat').value.trim() || undefined,
+            licenseIssuedAt: document.getElementById('ad-liciss').value || undefined,
             licenseExpiresAt: document.getElementById('ad-licexp').value || undefined,
-            employmentType: document.getElementById('ad-emptype').value,
-            vehicleId: document.getElementById('ad-veh').value || undefined,
+            licensePoints:   parseInt(document.getElementById('ad-points').value) ?? 12,
+            drivingScore:    parseInt(document.getElementById('ad-score').value) || undefined,
+            drivingProfile:  document.getElementById('ad-profile').value,
+            hasAdr:          document.getElementById('ad-adr').checked,
+            hasFimo:         document.getElementById('ad-fimo').checked,
+            hasFcos:         document.getElementById('ad-fcos').checked,
+            employmentType:  document.getElementById('ad-emptype').value,
+            vehicleId:       document.getElementById('ad-veh').value || undefined,
           });
           await Pages.drivers?.render();
           Pages.dashboard?.render();

@@ -13,7 +13,10 @@ export class CreateVehicleDto {
   acquisitionDate?: string;
   purchasePrice?: number;
   residualValue?: number;
+  mileageCurrent?: number;
   critAir?: string;
   contractId?: string;
+  ctExpiry?: string;
+  insuranceExpiry?: string;
   driverId?: string;
 }

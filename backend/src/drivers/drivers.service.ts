@@ -94,10 +94,16 @@ export class DriversService {
       await this.assertVehicleAvailable(dto.vehicleId, requester.companyId, null);
     }
 
-    const { vehicleId, ...driverData } = dto;
+    const { vehicleId, birthDate, licenseIssuedAt, licenseExpiresAt, ...driverData } = dto;
 
     const driver = await this.prisma.driver.create({
-      data: { ...driverData, companyId: requester.companyId },
+      data: {
+        ...driverData,
+        companyId: requester.companyId,
+        birthDate:        birthDate        ? new Date(birthDate)        : null,
+        licenseIssuedAt:  licenseIssuedAt  ? new Date(licenseIssuedAt)  : null,
+        licenseExpiresAt: licenseExpiresAt ? new Date(licenseExpiresAt) : null,
+      },
       select: DRIVER_SELECT,
     });
 
@@ -135,16 +141,14 @@ export class DriversService {
       if (dup) throw new ConflictException('Ce numéro de permis est déjà utilisé.');
     }
 
-    const { vehicleId, ...driverData } = dto;
+    const { vehicleId, birthDate, licenseIssuedAt, licenseExpiresAt, ...driverData } = dto;
 
     // Handle vehicle assignment change
     if (vehicleId !== undefined) {
-      // Unassign current vehicle first
       await this.prisma.vehicle.updateMany({
         where: { driverId: id },
         data: { driverId: null },
       });
-      // Assign new vehicle if provided
       if (vehicleId) {
         await this.assertVehicleAvailable(vehicleId, requester.companyId, id);
         await this.prisma.vehicle.update({
@@ -156,7 +160,12 @@ export class DriversService {
 
     return this.prisma.driver.update({
       where: { id },
-      data: driverData,
+      data: {
+        ...driverData,
+        ...(birthDate        !== undefined && { birthDate:        birthDate        ? new Date(birthDate)        : null }),
+        ...(licenseIssuedAt  !== undefined && { licenseIssuedAt:  licenseIssuedAt  ? new Date(licenseIssuedAt)  : null }),
+        ...(licenseExpiresAt !== undefined && { licenseExpiresAt: licenseExpiresAt ? new Date(licenseExpiresAt) : null }),
+      },
       select: DRIVER_SELECT,
     });
   }

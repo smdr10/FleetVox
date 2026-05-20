@@ -85,12 +85,15 @@ export class VehiclesService {
 
     const vehicleNumber = await this.generateVehicleNumber(requester.companyId);
 
+    const { acquisitionDate, ctExpiry, insuranceExpiry, ...rest } = dto;
     return this.prisma.vehicle.create({
       data: {
-        ...dto,
+        ...rest,
         vehicleNumber,
         companyId: requester.companyId,
-        acquisitionDate: dto.acquisitionDate ? new Date(dto.acquisitionDate) : null,
+        acquisitionDate: acquisitionDate ? new Date(acquisitionDate) : null,
+        ctExpiry: ctExpiry ? new Date(ctExpiry) : null,
+        insuranceExpiry: insuranceExpiry ? new Date(insuranceExpiry) : null,
       },
       select: VEHICLE_SELECT,
     });
