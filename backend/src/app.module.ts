@@ -7,6 +7,10 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { DriversModule } from './drivers/drivers.module';
+import { FuelModule } from './fuel/fuel.module';
+import { MaintenanceModule } from './maintenance/maintenance.module';
+import { ViolationsModule } from './violations/violations.module';
+import { ClaimsModule } from './claims/claims.module';
 
 @Module({
   imports: [
@@ -16,6 +20,10 @@ import { DriversModule } from './drivers/drivers.module';
     UsersModule,
     VehiclesModule,
     DriversModule,
+    FuelModule,
+    MaintenanceModule,
+    ViolationsModule,
+    ClaimsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -393,20 +393,26 @@
            MAINTENANCE
       ════════════════════════════════ -->
       <div class="page" id="pg-maintenance">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><span>🔧</span><span class="card-title">Ordres de réparation</span></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Véhicule</th><th>Type</th><th>Label</th><th>Garage</th><th>Prévu</th><th>Terminé</th><th>Coût</th><th>IA</th><th>Statut</th><th></th></tr></thead>
-                <tbody id="maint-tbody"></tbody>
-              </table>
+        <div class="card">
+          <div class="card-header">
+            <span>🔧</span><span class="card-title">Ordres de réparation</span>
+            <div style="display:flex;gap:8px;margin-left:auto;">
+              <button class="btn btn-ghost btn-sm tab active" onclick="Pages.maintenance.filterTab('all',this)">Tous</button>
+              <button class="btn btn-ghost btn-sm tab" onclick="Pages.maintenance.filterTab('PLANNED',this)">Planifiés</button>
+              <button class="btn btn-ghost btn-sm tab" onclick="Pages.maintenance.filterTab('IN_PROGRESS',this)">En cours</button>
+              <button class="btn btn-ghost btn-sm tab" onclick="Pages.maintenance.filterTab('DONE',this)">Terminés</button>
             </div>
           </div>
-          <div class="card">
-            <div class="card-header"><span>🤖</span><span class="card-title">IA — Maintenance prédictive</span></div>
-            <div class="card-body" id="maint-ai"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Véhicule</th><th>Type</th><th>Label</th><th>Garage</th><th>Prévu</th><th>Terminé</th><th>Coût</th><th>IA</th><th>Statut</th><th></th><th></th></tr></thead>
+              <tbody id="maint-tbody"></tbody>
+            </table>
           </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><span>🤖</span><span class="card-title">IA — Maintenance prédictive</span></div>
+          <div class="card-body" id="maint-ai" style="display:flex;flex-wrap:wrap;gap:12px;"></div>
         </div>
       </div>
 
@@ -414,10 +420,11 @@
            VIOLATIONS
       ════════════════════════════════ -->
       <div class="page" id="pg-violations">
+        <div class="stats-grid stats-grid-3" id="vio-stats"></div>
         <div class="card">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Lieu</th><th>Montant</th><th>Points</th><th>Score</th><th>Statut</th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Lieu</th><th>Montant</th><th>Points</th><th>Score</th><th>Statut</th><th></th><th></th></tr></thead>
               <tbody id="vio-tbody"></tbody>
             </table>
           </div>
@@ -428,10 +435,11 @@
            CLAIMS
       ════════════════════════════════ -->
       <div class="page" id="pg-claims">
+        <div class="stats-grid stats-grid-3" id="claims-stats"></div>
         <div class="card">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Assureur</th><th>Réf. sinistre</th><th>Coût estimé</th><th>Statut</th></tr></thead>
+              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Assureur</th><th>Réf. sinistre</th><th>Coût estimé</th><th>Statut</th><th></th><th></th></tr></thead>
               <tbody id="claims-tbody"></tbody>
             </table>
           </div>
@@ -770,6 +778,10 @@ const AuthUI = {
 <script src="js/pages/dashboard.js"></script>
 <script src="js/pages/vehicles.js"></script>
 <script src="js/pages/drivers.js"></script>
+<script src="js/pages/fuel.js"></script>
+<script src="js/pages/maintenance.js"></script>
+<script src="js/pages/violations.js"></script>
+<script src="js/pages/claims.js"></script>
 <script src="js/pages/operations.js"></script>
 <script src="js/pages/management.js"></script>
 <script src="js/app.js"></script>
