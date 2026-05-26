@@ -23,6 +23,15 @@ const API = {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 401) {
+        // Token expiré ou absent — déconnexion propre
+        this.clearToken();
+        localStorage.removeItem('fms_session');
+        document.getElementById('appScreen')?.classList.remove('visible');
+        document.getElementById('authScreen').style.display = 'flex';
+        Toast.warn('Session expirée — veuillez vous reconnecter.');
+        throw new Error('Session expirée');
+      }
       const msg = Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'Erreur serveur');
       throw new Error(msg);
     }

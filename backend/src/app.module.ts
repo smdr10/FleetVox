@@ -11,6 +11,7 @@ import { FuelModule } from './fuel/fuel.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { ViolationsModule } from './violations/violations.module';
 import { ClaimsModule } from './claims/claims.module';
+import { AlertsModule } from './alerts/alerts.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ClaimsModule } from './claims/claims.module';
     MaintenanceModule,
     ViolationsModule,
     ClaimsModule,
+    AlertsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
