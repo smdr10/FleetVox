@@ -165,24 +165,46 @@ Pages.rse = {
 
 // ── NOTIFICATIONS ──
 Pages.notifications = {
-  render() {
-    const alerts = DB.get('alerts');
-    document.getElementById('nb-notif').textContent = alerts.length;
-    document.getElementById('notif-count').textContent = alerts.filter(a=>a.status==='new').length;
-    const icons = {critical:'🚨',urgent:'⚡',warning:'📋'};
-    document.getElementById('notif-list').innerHTML = alerts.map(a => {
-      const v = DB.find('vehicles', a.vehicleId) || {};
-      return `<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.04);${a.status==='new'?'background:rgba(255,59,92,0.03);':''}">
-        <div style="font-size:18px;">${icons[a.severity]||'📌'}</div>
-        <div style="flex:1;">
-          <div style="font-size:13px;font-weight:500;">${a.title}</div>
-          <div style="font-size:11px;color:var(--muted);">${v.licensePlate||'—'} · ${H.timeAgo(a.triggeredAt)}</div>
-        </div>
-        ${H.sevPill(a.severity)}
-        ${H.pill(a.status)}
-        ${a.status!=='resolved'?`<button class="btn btn-ghost btn-sm" onclick="DB.update('alerts','${a.id}',{status:'resolved'});Pages.notifications.render();Pages.alerts.render();">✓</button>`:''}
-      </div>`;
-    }).join('') || H.empty('🔔','Aucune notification');
+  _cache: [],
+
+  async render() {
+    try {
+      this._cache = await API.get('/alerts');
+    } catch (e) {
+      this._cache = [];
+    }
+    const active = this._cache.filter(a => a.status !== 'RESOLVED').length;
+    const nbEl = document.getElementById('nb-notif');
+    if (nbEl) nbEl.textContent = active || '';
+    const countEl = document.getElementById('notif-count');
+    if (countEl) countEl.textContent = this._cache.filter(a => a.status === 'NEW').length;
+
+    const icons = { CRITICAL: '🚨', URGENT: '⚡', WARNING: '📋' };
+    document.getElementById('notif-list').innerHTML = this._cache.length
+      ? this._cache.map(a => {
+          const veh = a.vehicle;
+          return `<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.04);${a.status==='NEW'?'background:rgba(255,59,92,0.03);':''}">
+            <div style="font-size:18px;">${icons[a.severity] || '📌'}</div>
+            <div style="flex:1;">
+              <div style="font-size:13px;font-weight:500;">${a.title}</div>
+              <div style="font-size:11px;color:var(--muted);">${veh ? veh.licensePlate : '—'} · ${H.timeAgo(a.triggeredAt)}</div>
+            </div>
+            ${H.sevPill(a.severity)}
+            ${H.pill(a.status)}
+            ${a.status !== 'RESOLVED' ? `<button class="btn btn-ghost btn-sm" onclick="Pages.notifications.resolve('${a.id}')">✓</button>` : ''}
+          </div>`;
+        }).join('')
+      : H.empty('🔔', 'Aucune notification');
+  },
+
+  async resolve(id) {
+    try {
+      await API.patch('/alerts/' + id, { status: 'RESOLVED' });
+      await this.render();
+      if (Pages.alerts?._cache !== undefined) Pages.alerts.render();
+    } catch (e) {
+      Toast.warn('Erreur : ' + e.message);
+    }
   }
 };
 
@@ -220,15 +242,27 @@ Pages.settings = {
     this.renderUsers();
   },
 
-  saveProfile() {
-    const res = Auth.updateProfile({
-      firstName: document.getElementById('pf-first').value.trim(),
-      lastName: document.getElementById('pf-last').value.trim(),
-      email: document.getElementById('pf-email').value.trim(),
-      password: document.getElementById('pf-pwd').value
-    });
-    App.updateSidebar();
-    Toast.success('✅ Profil mis à jour');
+  async saveProfile() {
+    const u = Auth.currentUser;
+    if (!u) return;
+    const dto = {};
+    const first = document.getElementById('pf-first').value.trim();
+    const last  = document.getElementById('pf-last').value.trim();
+    const email = document.getElementById('pf-email').value.trim();
+    if (first) dto.firstName = first;
+    if (last)  dto.lastName  = last;
+    if (email) dto.email     = email;
+    if (!Object.keys(dto).length) return;
+    try {
+      const updated = await API.patch('/users/' + u.id, dto);
+      Auth.currentUser = { ...Auth.currentUser, ...updated };
+      Auth.currentUser.avatar = ((updated.firstName || u.firstName)[0] + (updated.lastName || u.lastName)[0]).toUpperCase();
+      localStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.currentUser));
+      App.updateSidebar();
+      Toast.success('✅ Profil mis à jour');
+    } catch (e) {
+      Toast.warn('Erreur : ' + e.message);
+    }
   },
 
   saveCompany() {
@@ -269,13 +303,15 @@ Pages.settings = {
     </div>`;
   },
 
-  renderUsers() {
-    const users = DB.get('users');
+  async renderUsers() {
+    let users = [];
+    try { users = await API.get('/users'); } catch (e) { /* non bloquant */ }
+    const initials = u => ((u.firstName?.[0] || '') + (u.lastName?.[0] || '')).toUpperCase();
     document.getElementById('users-table').innerHTML = `
       <table>
         <thead><tr><th>Utilisateur</th><th>Email</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead>
         <tbody>${users.map(u => `<tr>
-          <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="width:26px;height:26px;font-size:10px;">${u.avatar}</div><strong>${u.firstName} ${u.lastName}</strong></div></td>
+          <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="width:26px;height:26px;font-size:10px;">${initials(u)}</div><strong>${u.firstName} ${u.lastName}</strong></div></td>
           <td>${u.email}</td>
           <td><span class="pill pill-blue">${H.roleLabel(u.role)}</span></td>
           <td class="mono">${H.date(u.createdAt)}</td>
@@ -284,11 +320,15 @@ Pages.settings = {
       </table>`;
   },
 
-  deleteUser(id) {
+  async deleteUser(id) {
     if (!confirm('Supprimer cet utilisateur ?')) return;
-    DB.delete('users', id);
-    this.renderUsers();
-    Toast.warn('Utilisateur supprimé');
+    try {
+      await API.delete('/users/' + id);
+      await this.renderUsers();
+      Toast.warn('Utilisateur supprimé');
+    } catch (e) {
+      Toast.warn('Erreur : ' + e.message);
+    }
   }
 };
 
