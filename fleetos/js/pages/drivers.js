@@ -60,6 +60,8 @@ Pages.drivers = {
             <td style="white-space:nowrap;">
               <button class="btn btn-ghost btn-sm" onclick="Pages.drivers.openDetail('${d.id}')">👁</button>
               <button class="btn btn-ghost btn-sm" onclick="Pages.drivers.openEdit('${d.id}')">✏️</button>
+              <button class="btn btn-ghost btn-sm" title="Assigner un événement" onclick="Pages.drivers.openAssignEvent('${d.id}','${H.esc(d.firstName)} ${H.esc(d.lastName)}')">📅</button>
+              ${!d.userId ? `<button class="btn btn-ghost btn-sm" title="Envoyer invitation compte" onclick="Pages.drivers.sendInvite('${d.id}','${d.firstName} ${d.lastName}')">📧</button>` : '<span title="Compte actif" style="font-size:14px;padding:0 4px;">✅</span>'}
               <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="Pages.drivers.confirmDelete('${d.id}','${d.firstName} ${d.lastName}')">🗑</button>
             </td>
           </tr>`;
@@ -102,6 +104,13 @@ Pages.drivers = {
             <div class="risk-bar" style="margin-top:6px;">
               <div class="risk-fill ${H.riskClass(100 - d.drivingScore)}" style="width:${d.drivingScore}%;background:${H.scoreColor(d.drivingScore)}"></div>
             </div>
+          </div>` : ''}
+        ${(d.identityDocUrl || d.licenseDocUrl) ? `
+          <div class="divider"></div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">📎 Pièces justificatives</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${d.identityDocUrl ? `<a href="${d.identityDocUrl}" target="_blank" style="display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;text-decoration:none;color:var(--text);font-size:13px;">📄 <span>Pièce d'identité</span><span style="margin-left:auto;color:var(--accent);font-size:11px;">Ouvrir ↗</span></a>` : ''}
+            ${d.licenseDocUrl  ? `<a href="${d.licenseDocUrl}"  target="_blank" style="display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;text-decoration:none;color:var(--text);font-size:13px;">🪪 <span>Permis de conduire</span><span style="margin-left:auto;color:var(--accent);font-size:11px;">Ouvrir ↗</span></a>` : ''}
           </div>` : ''}`,
       onSave: null,
       wide: true,
@@ -227,6 +236,83 @@ Pages.drivers = {
         } catch (e) {
           Toast.warn('Erreur : ' + e.message);
           btn.disabled = false; btn.textContent = 'Supprimer';
+        }
+      }
+    });
+  },
+
+  openAssignEvent(driverId, driverName) {
+    Modal.open({
+      icon: '📅',
+      title: `Planifier un événement — ${driverName}`,
+      body: `
+        <div class="form-group"><label class="form-label">Titre *</label>
+          <input class="form-input" id="ae-title" placeholder="Ex: Visite médicale, Formation, RDV garage…"/></div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Date et heure de début *</label>
+            <input class="form-input" id="ae-start" type="datetime-local"/></div>
+          <div class="form-group"><label class="form-label">Date et heure de fin</label>
+            <input class="form-input" id="ae-end" type="datetime-local"/></div>
+        </div>
+        <div class="form-group"><label class="form-label">Lieu</label>
+          <input class="form-input" id="ae-location" placeholder="Adresse ou lieu"/></div>
+        <div class="form-group"><label class="form-label">Description</label>
+          <input class="form-input" id="ae-desc" placeholder="Détails optionnels"/></div>`,
+      saveLabel: 'Assigner',
+      onSave: async () => {
+        const title = document.getElementById('ae-title').value.trim();
+        const startAt = document.getElementById('ae-start').value;
+        if (!title || !startAt) { Toast.warn('Titre et date de début requis'); return; }
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Enregistrement...';
+        try {
+          await API.post('/driver-events', {
+            driverId,
+            title,
+            startAt:     new Date(startAt).toISOString(),
+            endAt:       document.getElementById('ae-end').value ? new Date(document.getElementById('ae-end').value).toISOString() : undefined,
+            location:    document.getElementById('ae-location').value.trim() || undefined,
+            description: document.getElementById('ae-desc').value.trim() || undefined,
+          });
+          Modal.close();
+          Toast.success(`📅 Événement assigné à ${driverName}`);
+        } catch (e) {
+          Toast.warn('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Assigner';
+        }
+      }
+    });
+  },
+
+  sendInvite(id, label) {
+    Modal.open({
+      icon: '📧',
+      title: `Inviter ${label}`,
+      body: `<p style="margin:0;line-height:1.6;">
+        Un lien de création de compte sera généré pour <strong>${label}</strong>.<br>
+        Le conducteur pourra l'utiliser pour activer son accès FleetOS.<br>
+        <span style="color:var(--muted);font-size:12px;">Le lien expire après 72 heures.</span>
+      </p>
+      <div id="invite-result" style="margin-top:12px;"></div>`,
+      saveLabel: 'Générer le lien',
+      onSave: async () => {
+        const btn = document.getElementById('modalSaveBtn');
+        btn.disabled = true; btn.textContent = 'Génération...';
+        try {
+          const res = await API.post(`/drivers/${id}/invite`, {});
+          const box = document.getElementById('invite-result');
+          box.innerHTML = `
+            <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;">
+              <div style="font-weight:600;margin-bottom:6px;color:var(--accent);">✅ Lien généré</div>
+              <div style="word-break:break-all;font-family:'Space Mono',monospace;font-size:11px;margin-bottom:8px;">${res.inviteUrl}</div>
+              <button class="btn btn-primary btn-sm" onclick="navigator.clipboard.writeText('${res.inviteUrl}').then(()=>Toast.success('Lien copié !'))">📋 Copier</button>
+              <div style="color:var(--muted);font-size:11px;margin-top:6px;">Expire le ${new Date(res.expiresAt).toLocaleString('fr-FR')}</div>
+            </div>`;
+          btn.style.display = 'none';
+          Toast.success('📧 Lien d\'invitation généré');
+        } catch (e) {
+          Toast.error('Erreur : ' + e.message);
+          btn.disabled = false; btn.textContent = 'Générer le lien';
         }
       }
     });

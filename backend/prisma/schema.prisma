@@ -35,6 +35,8 @@ enum VehicleType {
   VP
   VU
   PL
+  MINIBUS
+  CAR
 }
 
 enum FuelType {
@@ -42,6 +44,10 @@ enum FuelType {
   PETROL
   ELECTRIC
   HYBRID
+  HYBRID_PETROL
+  HYBRID_DIESEL
+  ETHANOL
+  GPL
 }
 
 enum AcquisitionType {
@@ -87,10 +93,47 @@ enum ClaimStatus {
   CLOSED
 }
 
+enum UserStatus {
+  PENDING_VERIFICATION
+  PENDING_INVITATION
+  ACTIVE
+  SUSPENDED
+}
+
 enum InvoiceStatus {
-  PENDING
+  DRAFT
+  ISSUED
   PAID
   OVERDUE
+  CANCELLED
+}
+
+enum ContractType {
+  LOA
+  LLD
+  CREDIT_CLASSIQUE
+  CREDIT_BAIL
+  VENTE
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  SIGNED
+  CANCELLED
 }
 
 // ─── MODELS ──────────────────────────────────────────────────────────────────
@@ -113,31 +156,73 @@ model Company {
   contractId      String?
   contractStart   DateTime?
   contractEnd     DateTime?
+  ownerId         String?   @unique  // le FLEET_MANAGER propriétaire
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  users    User[]
-  vehicles Vehicle[]
-  drivers  Driver[]
-  invoices Invoice[]
+  owner        User?              @relation("CompanyOwner", fields: [ownerId], references: [id])
+  users        User[]             @relation("UserCompany")
+  vehicles     Vehicle[]
+  drivers      Driver[]
+  invoices     Invoice[]
+  invitations  DriverInvitation[]
+  subscription Subscription?
+  driverEvents DriverEvent[]
 
   @@map("companies")
 }
 
+model Subscription {
+  id              String             @id @default(uuid())
+  companyId       String             @unique
+  company         Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  plan            SubscriptionPlan   @default(STARTER)
+  status          SubscriptionStatus @default(TRIAL)
+  pricePerVehicle Float
+  vehicleLimit    Int?
+  startDate       DateTime           @default(now())
+  endDate         DateTime?
+  trialEndsAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
 model User {
-  id        String   @id @default(uuid())
+  id        String     @id @default(uuid())
   firstName String
   lastName  String
-  email     String   @unique
-  password  String
-  role      Role     @default(DRIVER)
+  email     String     @unique
+  password  String?                          // NULL tant que le driver n'a pas accepté l'invitation
+  role      Role       @default(FLEET_MANAGER)
+  status    UserStatus @default(PENDING_VERIFICATION)
   avatar    String?
-  companyId String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  companyId String?                          // nullable : l'ADMIN n'appartient pas à une company
 
-  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  driverProfile Driver?
+  // Hiérarchie manager → driver
+  managedById String?
+
+  // Vérification email (FLEET_MANAGER)
+  emailVerifiedAt    DateTime?
+  verificationToken  String?   @unique
+  verificationExpiry DateTime?
+
+  // Invitation (DRIVER)
+  invitationToken      String?   @unique
+  invitationExpiry     DateTime?
+  invitedAt            DateTime?
+  invitationAcceptedAt DateTime?
+
+  lastLoginAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company        Company? @relation("UserCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  ownedCompany   Company? @relation("CompanyOwner")
+  managedBy      User?    @relation("ManagedDrivers", fields: [managedById], references: [id])
+  managedDrivers User[]   @relation("ManagedDrivers")
+  driverProfile  Driver?
 
   @@map("users")
 }
@@ -171,6 +256,9 @@ model Vehicle {
   aiRiskScore     Int?
   aiRiskPart      String?
   contractId      String?
+  carteGriseUrl        String?
+  controleTechniqueUrl String?
+  assuranceUrl         String?
   companyId       String
   driverId        String?         @unique
   createdAt       DateTime        @default(now())
@@ -183,6 +271,8 @@ model Vehicle {
   alerts       Alert[]
   violations   Violation[]
   claims       Claim[]
+  contracts    Contract[]
+  invoiceLines InvoiceLine[]
 
   @@map("vehicles")
 }
@@ -194,10 +284,11 @@ model Driver {
   email            String    @unique
   phone            String?
   birthDate        DateTime?
-  licenseNumber    String    @unique
+  licenseNumber    String?   @unique
   licenseCategory  String?
-  licenseIssuedAt  DateTime?
-  licenseExpiresAt DateTime?
+  licenseIssuedAt      DateTime?
+  licenseIssuedCountry String?
+  licenseExpiresAt     DateTime?
   licensePoints    Int       @default(12)
   hasAdr           Boolean   @default(false)
   hasFimo          Boolean   @default(false)
@@ -206,25 +297,47 @@ model Driver {
   employmentType   String?
   drivingScore     Int?
   drivingProfile   String?
+  identityDocUrl   String?
+  licenseDocUrl    String?
   userId           String?   @unique
   companyId        String
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignedVehicle Vehicle?    @relation("VehicleDriver")
+  company         Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedVehicle Vehicle?           @relation("VehicleDriver")
   fuels           Fuel[]
   alerts          Alert[]
   violations      Violation[]
   claims          Claim[]
+  maintenances    Maintenance[]
+  driverEvents    DriverEvent[]
+  invitation      DriverInvitation?
 
   @@map("drivers")
+}
+
+model DriverInvitation {
+  id        String    @id @default(uuid())
+  token     String    @unique @default(uuid())
+  email     String
+  driverId  String    @unique
+  companyId String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("driver_invitations")
 }
 
 model Maintenance {
   id               String            @id @default(uuid())
   vehicleId        String
+  driverId         String?
   type             MaintenanceType
   status           MaintenanceStatus @default(PLANNED)
   label            String
@@ -241,10 +354,14 @@ model Maintenance {
   aiPredicted      Boolean           @default(false)
   aiRiskScore      Int?
   aiPredictedPart  String?
+  attachmentUrl    String?
+  acknowledgedAt   DateTime?
+  acknowledgedBy   String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
 
   @@map("maintenances")
 }
@@ -308,6 +425,7 @@ model Violation {
   paidAt             DateTime?
   paidBy             String?
   drivingScoreImpact Int?
+  attachmentUrl      String?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
@@ -328,8 +446,12 @@ model Claim {
   isDriverResponsible Boolean     @default(false)
   thirdPartyInvolved  Boolean     @default(false)
   policeReportNumber  String?
-  insurerName         String?
-  claimReference      String?
+  insurerName              String?
+  insuranceContractNumber  String?
+  insuranceStartDate       DateTime?
+  insuranceEndDate         DateTime?
+  claimReference           String?
+  attachmentUrl            String?
   status              ClaimStatus @default(OPEN)
   estimatedCost       Float?
   settledAmount       Float?
@@ -345,27 +467,192 @@ model Claim {
 }
 
 model Invoice {
-  id              String        @id @default(uuid())
-  invoiceNumber   String        @unique
-  companyId       String
-  contractId      String?
-  periodStart     DateTime
-  periodEnd       DateTime
-  vehicleCount    Int
-  pricePerVehicle Float
-  subtotal        Float
-  vatRate         Float         @default(20)
-  vatAmount       Float
-  total           Float
-  currency        String        @default("EUR")
-  status          InvoiceStatus @default(PENDING)
-  dueDate         DateTime?
+  id                String        @id @default(uuid())
+  invoiceNumber     String        @unique          // FAC-YYYY-NNNNN ou AV-YYYY-NNNNN
+  type              String        @default("INVOICE") // INVOICE | CREDIT_NOTE
+  originalInvoiceId String?                          // référence de la facture originale pour un avoir
+  status            InvoiceStatus @default(DRAFT)
+  periodMonth       Int
+  periodYear        Int
+  issueDate         DateTime?
+  dueDate           DateTime?
+
+  // Émetteur — figé au moment de l'émission
+  issuerName      String
+  issuerAddress   String
+  issuerSiret     String
+  issuerVatNumber String
+
+  // Destinataire
+  clientName      String
+  clientAddress   String
+  clientSiret     String?
+  clientVatNumber String?
+  clientEmail     String?
+
+  // Délai de paiement (en jours) — saisi à la génération, utilisé à l'émission
+  paymentTermsDays Int          @default(30)
+
+  // Totaux calculés depuis les lignes
+  totalHT         Float         @default(0)
+  totalVAT        Float         @default(0)
+  totalTTC        Float         @default(0)
+
+  lines           InvoiceLine[]
+  facturxPdfUrl   String?
+  facturxProfile  String?
+
   paidAt          DateTime?
-  paymentMethod   String?
+  companyId       String
+  createdBy       String
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@map("invoices")
+}
+
+model InvoiceLine {
+  id            String   @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  vehicleId     String?
+  description   String
+  quantity      Float    @default(1)
+  unitPriceHT   Float
+  vatRate       Float
+  prorataDays   Int?
+  prorataRatio  Float    @default(1)
+  lineHT        Float
+  lineVAT       Float
+  lineTTC       Float
+
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@map("invoice_lines")
+}
+
+model ContractTemplate {
+  id        String       @id @default(uuid())
+  type      ContractType @unique
+  clauses   Json
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@map("contract_templates")
+}
+
+model Contract {
+  id                   String         @id @default(uuid())
+  contractNumber       String         @unique
+  type                 ContractType
+  status               ContractStatus @default(DRAFT)
+  vehicleId            String
+  partyAName           String
+  partyAAddress        String
+  partyASiret          String
+  partyBName           String
+  partyBAddress        String
+  partyBSiret          String?
+  partyBEmail          String
+  partyBPhone          String?
+  startDate            DateTime
+  endDate              DateTime?
+  amount               Float
+  deposit              Float?
+  mileageLimit         Int?
+  clauses              Json
+  partyASignedAt       DateTime?
+  partyASignatureData  String?
+  partyBSignedAt       DateTime?
+  partyBSignatureToken String?
+  partyBSignatureData  String?
+  partyBTokenExpiry    DateTime?
+  pdfUrl               String?
+  createdBy            String
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  vehicle    Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  inspection VehicleInspection?
+
+  @@map("contracts")
+}
+
+model VehicleInspection {
+  id         String @id @default(uuid())
+  contractId String @unique
+
+  // ── Prise en charge (départ) ──────────────────────────────────────────
+  depAt                DateTime?
+  depKm                Int?
+  depInteriorClean     String?    // PROPRE | MOYEN | SALE
+  depExteriorClean     String?    // PROPRE | MOYEN | SALE
+  depFuelLevel         String?    // PLEIN | TROIS_QUARTS | DEMI | QUART | VIDE
+  depTireState         String?    // BON | HERNIE | COUPURE | PAD
+  depTireCount         Int?
+  depSpareWheel        Boolean    @default(false)
+  depDocKeys           Boolean    @default(false)
+  depDocRegistration   Boolean    @default(false)
+  depDocInsurance      Boolean    @default(false)
+  depDocAccidentReport Boolean    @default(false)
+  depDocServiceBook    Boolean    @default(false)
+  depDocManual         Boolean    @default(false)
+  depEquipGps          Boolean    @default(false)
+  depEquipVest         Boolean    @default(false)
+  depEquipJack         Boolean    @default(false)
+  depEquipScraper      Boolean    @default(false)
+  depObservations      String?
+  depSignature         String?
+  depDamages           Json?      // { zone: 'scratch'|'dent'|'crack' }
+
+  // ── Restitution (retour) ──────────────────────────────────────────────
+  retAt                DateTime?
+  retKm                Int?
+  retInteriorClean     String?
+  retExteriorClean     String?
+  retFuelLevel         String?
+  retTireState         String?
+  retTireCount         Int?
+  retSpareWheel        Boolean    @default(false)
+  retDocKeys           Boolean    @default(false)
+  retDocRegistration   Boolean    @default(false)
+  retDocInsurance      Boolean    @default(false)
+  retDocAccidentReport Boolean    @default(false)
+  retDocServiceBook    Boolean    @default(false)
+  retDocManual         Boolean    @default(false)
+  retEquipGps          Boolean    @default(false)
+  retEquipVest         Boolean    @default(false)
+  retEquipJack         Boolean    @default(false)
+  retEquipScraper      Boolean    @default(false)
+  retObservations      String?
+  retSignature         String?
+  retDamages           Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_inspections")
+}
+
+model DriverEvent {
+  id          String    @id @default(uuid())
+  driverId    String
+  companyId   String
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime?
+  location    String?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("driver_events")
 }

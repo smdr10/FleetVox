@@ -48,6 +48,10 @@ Pages.maintenance = {
             : '<span style="font-size:11px;color:var(--muted)">Manuel</span>';
 
           // Boutons de transition de statut
+          const ackBadge = m.acknowledgedAt
+            ? `<span class="pill pill-green" style="font-size:10px;">Lu ${H.date(m.acknowledgedAt)}</span>`
+            : m.driverId ? `<span class="pill pill-warn" style="font-size:10px;">Non lu</span>` : '';
+
           let actionBtns = '';
           if (m.status === 'PLANNED') {
             actionBtns = `<button class="btn btn-ghost btn-sm" onclick="Pages.maintenance.transition('${m.id}','IN_PROGRESS')">▶ Démarrer</button>`;
@@ -56,8 +60,12 @@ Pages.maintenance = {
           }
           actionBtns += ` <button class="btn btn-ghost btn-sm" onclick="Pages.maintenance.openEdit('${m.id}')">✏️</button>`;
 
+          const attach = H.attachLink(m.attachmentUrl);
+
+          const driverBadge = m.driver ? `<div style="font-size:10px;color:var(--muted);">👤 ${H.esc(m.driver.firstName)} ${H.esc(m.driver.lastName)}</div>` : '';
+
           return `<tr>
-            <td><strong>${v ? v.licensePlate : '—'}</strong><div style="font-size:10px;color:var(--muted)">${v ? v.brand + ' ' + v.model : ''}</div></td>
+            <td><strong>${v ? v.licensePlate : '—'}</strong><div style="font-size:10px;color:var(--muted)">${v ? v.brand + ' ' + v.model : ''}</div>${driverBadge}</td>
             <td>${typePill}</td>
             <td style="font-size:13px;">${m.label}</td>
             <td style="font-size:12px;">${m.garageName || '<span style="color:var(--muted)">—</span>'}</td>
@@ -65,12 +73,13 @@ Pages.maintenance = {
             <td class="mono">${m.completedAt ? H.date(m.completedAt) : '<span style="color:var(--muted)">—</span>'}</td>
             <td><strong>${m.totalCost ? H.eur(m.totalCost) : '<span style="color:var(--muted)">—</span>'}</strong></td>
             <td>${aiTag}</td>
-            <td>${H.pill(m.status)}</td>
+            <td>${H.pill(m.status)} ${ackBadge}</td>
+            <td>${attach}</td>
             <td style="white-space:nowrap;">${actionBtns}</td>
             <td><button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="Pages.maintenance.confirmDelete('${m.id}')">🗑</button></td>
           </tr>`;
         }).join('')
-      : `<tr><td colspan="11">${H.empty('🔧', 'Aucun ordre de réparation')}</td></tr>`;
+      : `<tr><td colspan="12">${H.empty('🔧', 'Aucun ordre de réparation')}</td></tr>`;
   },
 
   _renderAI() {

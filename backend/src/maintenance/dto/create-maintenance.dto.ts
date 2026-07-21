@@ -2,6 +2,7 @@ import { MaintenanceType } from '@prisma/client';
 
 export class CreateMaintenanceDto {
   vehicleId: string;
+  driverId?: string;
   type: MaintenanceType;
   label: string;
   description?: string;
@@ -15,4 +16,5 @@ export class CreateMaintenanceDto {
   aiPredicted?: boolean;
   aiRiskScore?: number;
   aiPredictedPart?: string;
+  attachmentUrl?: string;
 }
