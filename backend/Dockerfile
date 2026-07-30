@@ -32,4 +32,4 @@ RUN mkdir -p uploads
 EXPOSE 3000
 
 # Appliquer les migrations Prisma puis démarrer l'app
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]
