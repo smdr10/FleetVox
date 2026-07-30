@@ -297,7 +297,7 @@ const App = {
           fd.append('carteGrise', cgFile);
           fd.append('controleTechnique', ctfFile);
           fd.append('assurance', insFile);
-          await fetch(`http://127.0.0.1:3000/api/vehicles/${vehicle.id}/documents`, {
+          await fetch(`${API.BASE}/vehicles/${vehicle.id}/documents`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${API.getToken()}` },
             body: fd,

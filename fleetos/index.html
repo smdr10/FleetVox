@@ -47,6 +47,7 @@
       <p class="auth-sub">Accédez à votre espace de gestion de flotte</p>
 
       <div class="error-msg" id="login-err"></div>
+      <div class="success-msg" id="login-ok" style="display:none;color:var(--success);background:rgba(16,185,129,0.08);border:1px solid var(--success);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:8px;"></div>
 
       <div class="form-group">
         <label class="form-label">Adresse email</label>
@@ -65,8 +66,9 @@
 
       <div class="demo-box">
         <div class="demo-box-title">Comptes de démonstration</div>
-        <div class="demo-account" onclick="AuthUI.fill('admin@fleetos.fr','Admin1234!')">
-          👑 <strong>Admin</strong> — admin@fleetos.fr / Admin1234!
+        <div class="demo-account" onclick="AuthUI.fill('admin@fleetos.fr','Admin1234!')" style="border-left:3px solid var(--accent2);">
+          👑 <strong>Super Admin</strong> — admin@fleetos.fr / Admin1234!
+          <span style="margin-left:auto;font-size:10px;color:var(--accent2);font-weight:600;">→ Page Admin</span>
         </div>
         <div class="demo-account" onclick="AuthUI.fill('fleet@fleetos.fr','Fleet1234!')">
           🚗 <strong>Fleet Manager</strong> — fleet@fleetos.fr / Fleet1234!
@@ -77,18 +79,20 @@
       </div>
     </div>
 
-    <!-- REGISTER -->
+    <!-- REGISTER (Fleet Manager uniquement) -->
     <div id="viewRegister" style="display:none;">
       <div class="auth-logo">
         <div class="auth-logo-icon">🚛</div>
         <div class="auth-logo-text">Fleet<span>OS</span></div>
       </div>
-      <h1 class="auth-title">Créer un compte</h1>
-      <p class="auth-sub">Rejoignez FleetOS et gérez votre flotte</p>
+      <h1 class="auth-title">Créer un espace flotte</h1>
+      <p class="auth-sub">Inscrivez votre société et commencez à gérer votre flotte</p>
 
       <div class="error-msg"   id="reg-err"></div>
       <div class="success-msg" id="reg-ok"></div>
 
+      <div class="form-group"><label class="form-label">Nom de la société *</label><input class="form-input" id="reg-company" placeholder="Transport Express SAS"/></div>
+      <div class="form-group"><label class="form-label">SIRET <span style="font-weight:400;text-transform:none;">(optionnel)</span></label><input class="form-input" id="reg-siret" placeholder="12345678900123"/></div>
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Prénom *</label><input class="form-input" id="reg-first" placeholder="Jean"/></div>
         <div class="form-group"><label class="form-label">Nom *</label><input class="form-input" id="reg-last" placeholder="DUPONT"/></div>
@@ -96,17 +100,29 @@
       <div class="form-group"><label class="form-label">Email *</label><input class="form-input" type="email" id="reg-email" placeholder="vous@entreprise.fr"/></div>
       <div class="form-group"><label class="form-label">Mot de passe * <span style="font-weight:400;text-transform:none;">(min. 8 caractères)</span></label><input class="form-input" type="password" id="reg-pwd" placeholder="••••••••"/></div>
       <div class="form-group"><label class="form-label">Confirmer le mot de passe *</label><input class="form-input" type="password" id="reg-pwd2" placeholder="••••••••"/></div>
-      <div class="form-group"><label class="form-label">Rôle</label>
-        <select class="form-input" id="reg-role">
-          <option value="fleet_manager">Gestionnaire de flotte</option>
-          <option value="driver">Conducteur</option>
-          <option value="admin">Administrateur</option>
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label">Nom de la société</label><input class="form-input" id="reg-company" placeholder="Transport Express SAS"/></div>
 
-      <button class="btn btn-primary btn-full" onclick="AuthUI.register()">Créer mon compte</button>
+      <button class="btn btn-primary btn-full" onclick="AuthUI.register()">Créer mon espace flotte</button>
       <div class="auth-switch">Déjà un compte ? <a onclick="AuthUI.show('login')">Se connecter</a></div>
+    </div>
+
+    <!-- INVITE ACCEPT (conducteur crée son compte via lien) -->
+    <div id="viewInvite" style="display:none;">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🚛</div>
+        <div class="auth-logo-text">Fleet<span>OS</span></div>
+      </div>
+      <h1 class="auth-title">Créer votre compte</h1>
+      <p class="auth-sub" id="inv-subtitle">Vous avez été invité à rejoindre votre flotte.</p>
+
+      <div class="error-msg"   id="inv-err"></div>
+      <div class="success-msg" id="inv-ok"></div>
+
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:13px;" id="inv-info"></div>
+
+      <div class="form-group"><label class="form-label">Mot de passe * <span style="font-weight:400;text-transform:none;">(min. 8 caractères)</span></label><input class="form-input" type="password" id="inv-pwd" placeholder="••••••••"/></div>
+      <div class="form-group"><label class="form-label">Confirmer le mot de passe *</label><input class="form-input" type="password" id="inv-pwd2" placeholder="••••••••"/></div>
+
+      <button class="btn btn-primary btn-full" id="inv-btn" onclick="AuthUI.acceptInvite()">Activer mon compte</button>
     </div>
 
   </div><!-- /auth-card -->
@@ -125,14 +141,15 @@
       <div class="logo-text">Fleet<span>OS</span></div>
     </div>
 
-    <div class="nav-section">
+    <!-- Nav Fleet Manager + Admin (masqué pour DRIVER) -->
+    <div class="nav-section" id="nav-fm-principal">
       <div class="nav-label">Principal</div>
       <button class="nav-item" data-page="dashboard"  onclick="Router.go('dashboard')"><span class="nav-icon">⊞</span>Tableau de bord</button>
       <button class="nav-item" data-page="vehicles"   onclick="Router.go('vehicles')"><span class="nav-icon">🚗</span>Véhicules<span class="badge info" id="nb-vehicles">0</span></button>
       <button class="nav-item" data-page="drivers"    onclick="Router.go('drivers')"><span class="nav-icon">👤</span>Conducteurs</button>
     </div>
 
-    <div class="nav-section">
+    <div class="nav-section" id="nav-fm-operations">
       <div class="nav-label">Opérations</div>
       <button class="nav-item" data-page="geo"        onclick="Router.go('geo')"><span class="nav-icon">📍</span>Géolocalisation</button>
       <button class="nav-item partner-link" data-page="startstop" onclick="Router.go('startstop')"><span class="nav-icon">🔴</span>Start & Stop<span style="margin-left:auto;font-size:10px;color:var(--accent2);">↗</span></button>
@@ -140,7 +157,7 @@
       <button class="nav-item" data-page="calendar"   onclick="Router.go('calendar')"><span class="nav-icon">📅</span>Calendrier</button>
     </div>
 
-    <div class="nav-section">
+    <div class="nav-section" id="nav-fm-safety">
       <div class="nav-label">Maintenance & Sécurité</div>
       <button class="nav-item" data-page="maintenance" onclick="Router.go('maintenance')"><span class="nav-icon">🔧</span>Maintenance<span class="badge warn" id="nb-maint">0</span></button>
       <button class="nav-item" data-page="violations"  onclick="Router.go('violations')"><span class="nav-icon">⚠️</span>Infractions<span class="badge" id="nb-violations">0</span></button>
@@ -148,7 +165,7 @@
       <button class="nav-item" data-page="alerts"      onclick="Router.go('alerts')"><span class="nav-icon">🚨</span>Alertes<span class="badge" id="nb-alerts">0</span></button>
     </div>
 
-    <div class="nav-section">
+    <div class="nav-section" id="nav-fm-management">
       <div class="nav-label">Gestion</div>
       <button class="nav-item" data-page="contracts"  onclick="Router.go('contracts')"><span class="nav-icon">📋</span>Contrats & Docs</button>
       <button class="nav-item" data-page="billing"    onclick="Router.go('billing')"><span class="nav-icon">💰</span>Facturation</button>
@@ -160,6 +177,21 @@
       <div class="nav-label">Système</div>
       <button class="nav-item" data-page="notifications" onclick="Router.go('notifications')"><span class="nav-icon">🔔</span>Notifications<span class="badge" id="nb-notif">0</span></button>
       <button class="nav-item" data-page="settings"      onclick="Router.go('settings')"><span class="nav-icon">⚙️</span>Paramètres</button>
+    </div>
+
+    <!-- Nav Driver (masqué pour FM/ADMIN) -->
+    <div class="nav-section" id="nav-driver-section" style="display:none;">
+      <div class="nav-label">Mon espace</div>
+      <button class="nav-item" data-page="driver-dashboard" onclick="Router.go('driver-dashboard')"><span class="nav-icon">⊞</span>Mon tableau de bord</button>
+      <button class="nav-item" data-page="fuel"             onclick="Router.go('fuel')"><span class="nav-icon">⛽</span>Carburant</button>
+      <button class="nav-item" data-page="claims"           onclick="Router.go('claims')"><span class="nav-icon">🛡️</span>Sinistres</button>
+      <button class="nav-item" data-page="notifications"    onclick="Router.go('notifications')"><span class="nav-icon">🔔</span>Notifications<span class="badge" id="nb-notif-driver">0</span></button>
+      <button class="nav-item" data-page="settings"         onclick="Router.go('settings')"><span class="nav-icon">⚙️</span>Paramètres</button>
+    </div>
+
+    <div class="nav-section" id="nav-admin-section" style="display:none;">
+      <div class="nav-label">Super Admin</div>
+      <button class="nav-item" data-page="admin" onclick="Router.go('admin')"><span class="nav-icon">👑</span>Administration</button>
     </div>
 
     <div class="sidebar-footer">
@@ -405,7 +437,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Véhicule</th><th>Type</th><th>Label</th><th>Garage</th><th>Prévu</th><th>Terminé</th><th>Coût</th><th>IA</th><th>Statut</th><th></th><th></th></tr></thead>
+              <thead><tr><th>Véhicule</th><th>Type</th><th>Label</th><th>Garage</th><th>Prévu</th><th>Terminé</th><th>Coût</th><th>IA</th><th>Statut</th><th>📎</th><th></th><th></th></tr></thead>
               <tbody id="maint-tbody"></tbody>
             </table>
           </div>
@@ -424,7 +456,7 @@
         <div class="card">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Lieu</th><th>Montant</th><th>Points</th><th>Score</th><th>Statut</th><th></th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Lieu</th><th>Montant</th><th>Points</th><th>Score</th><th>Statut</th><th>📎</th><th></th><th></th></tr></thead>
               <tbody id="vio-tbody"></tbody>
             </table>
           </div>
@@ -439,7 +471,7 @@
         <div class="card">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Assureur</th><th>Réf. sinistre</th><th>Coût estimé</th><th>Statut</th><th></th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Véhicule</th><th>Conducteur</th><th>Type</th><th>Description</th><th>Assureur</th><th>Réf. sinistre</th><th>Coût estimé</th><th>Statut</th><th>📎</th><th></th><th></th></tr></thead>
               <tbody id="claims-tbody"></tbody>
             </table>
           </div>
@@ -465,7 +497,21 @@
            CONTRACTS
       ════════════════════════════════ -->
       <div class="page" id="pg-contracts">
-        <div class="card" id="contracts-header"></div>
+        <div class="stats-grid stats-grid-4" id="contracts-stats"></div>
+        <div class="card">
+          <div class="card-header">
+            <span>📋</span><span class="card-title">Contrats</span>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm" onclick="App.openAddContract()">+ Nouveau contrat</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>N° Contrat</th><th>Type</th><th>Véhicule</th><th>Partie B</th><th>Montant</th><th>Dates</th><th>Statut</th><th>Actions</th><th></th></tr></thead>
+              <tbody id="contracts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
         <div class="card">
           <div class="card-header"><span>📄</span><span class="card-title">Documents véhicules</span></div>
           <div class="table-wrap">
@@ -475,22 +521,91 @@
             </table>
           </div>
         </div>
+        <div class="card">
+          <div class="card-header"><span>🪪</span><span class="card-title">Documents conducteurs</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Conducteur</th><th>N° Permis</th><th>Catégorie</th><th>Expiration</th><th>Documents</th></tr></thead>
+              <tbody id="driver-docs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- ════════════════════════════════
            BILLING
       ════════════════════════════════ -->
       <div class="page" id="pg-billing">
+
+        <!-- Stats -->
         <div class="stats-grid stats-grid-3" id="billing-stats"></div>
-        <div class="card">
-          <div class="card-header"><span>💰</span><span class="card-title">Historique des factures</span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>N° Facture</th><th>Période</th><th>Véhicules</th><th>HT</th><th>TVA (20%)</th><th>TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
-              <tbody id="invoices-tbody"></tbody>
-            </table>
+
+        <!-- Barre onglets + actions -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:8px">
+          <div class="tabs" style="margin-bottom:0">
+            <button class="tab active" onclick="Pages.billing.switchTab('invoices',this)">💰 Factures</button>
+            <button class="tab" onclick="Pages.billing.switchTab('anomalies',this)">⚠️ Anomalies</button>
+            <button class="tab" onclick="Pages.billing.switchTab('tco',this)">📊 TCO</button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="Pages.billing.checkOverdue()">🔄 Vérifier retards</button>
+            <button class="btn btn-primary btn-sm" onclick="Pages.billing.openGenerate()">+ Générer facture</button>
           </div>
         </div>
+
+        <!-- Tab : Factures -->
+        <div id="billing-tab-invoices">
+          <div class="card">
+            <div class="card-header"><span>💰</span><span class="card-title">Historique des factures</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>N° Facture</th>
+                    <th>Période</th>
+                    <th>Client</th>
+                    <th style="text-align:right">HT</th>
+                    <th style="text-align:right">TVA</th>
+                    <th style="text-align:right">TTC</th>
+                    <th>Statut</th>
+                    <th>Échéance</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="invoices-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab : Anomalies -->
+        <div id="billing-tab-anomalies" style="display:none">
+          <div id="billing-anomalies-content">
+            <p style="color:var(--muted);font-size:13px;padding:16px 0">Cliquez sur l'onglet pour charger les anomalies.</p>
+          </div>
+        </div>
+
+        <!-- Tab : TCO -->
+        <div id="billing-tab-tco" style="display:none">
+          <div class="card">
+            <div class="card-header"><span>📊</span><span class="card-title">TCO par véhicule</span></div>
+            <div class="card-body" style="padding:16px">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+                <select class="form-input" id="billing-tco-vehicle" onchange="Pages.billing.renderTco(this.value)" style="flex:1;min-width:200px">
+                  <option value="">— Sélectionner un véhicule —</option>
+                </select>
+                <input type="date" class="form-input" id="billing-tco-from" style="width:150px">
+                <span style="color:var(--muted)">→</span>
+                <input type="date" class="form-input" id="billing-tco-to" style="width:150px">
+                <button class="btn btn-primary btn-sm" onclick="Pages.billing.renderTco(document.getElementById('billing-tco-vehicle').value)">Calculer</button>
+              </div>
+              <div id="billing-tco-content">
+                <p style="color:var(--muted);font-size:13px">Sélectionnez un véhicule pour afficher son TCO.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <!-- ════════════════════════════════
@@ -590,7 +705,7 @@
             <span>🔔</span>
             <span class="card-title">Toutes les notifications</span>
             <span class="badge" id="notif-count">0</span>
-            <button class="btn btn-ghost btn-sm" onclick="DB.get('alerts').forEach(a=>DB.update('alerts',a.id,{status:'resolved'}));Pages.notifications.render();Pages.alerts.render();App.updateSidebar();">✓ Tout marquer lu</button>
+            <button class="btn btn-ghost btn-sm" onclick="Pages.notifications.markAllRead()">✓ Tout marquer lu</button>
           </div>
           <div id="notif-list"></div>
         </div>
@@ -614,12 +729,50 @@
           <div class="card-header"><span>🔔</span><span class="card-title">Règles d'alertes configurables</span></div>
           <div class="card-body" id="alert-rules"></div>
         </div>
+        <div class="card" id="subscription-section" style="display:none;">
+          <div class="card-header">
+            <span>💳</span><span class="card-title">Abonnement</span>
+          </div>
+          <div class="card-body" id="subscription-content">Chargement…</div>
+        </div>
         <div class="card">
           <div class="card-header">
             <span>👥</span><span class="card-title">Gestion des utilisateurs</span>
             <button class="btn btn-primary btn-sm" onclick="AuthUI.show('register');document.getElementById('appScreen').classList.remove('visible');document.getElementById('authScreen').style.display='flex';">+ Inviter utilisateur</button>
           </div>
           <div id="users-table"></div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════
+           DRIVER DASHBOARD
+      ════════════════════════════════ -->
+      <div class="page" id="pg-driver-dashboard">
+        <div id="driver-dashboard-root">
+          <p style="color:var(--muted);padding:24px;">Chargement…</p>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════
+           ADMIN
+      ════════════════════════════════ -->
+      <div class="page" id="pg-admin">
+        <div class="stats-grid" id="admin-stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));"></div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <span>👔</span><span class="card-title">Fleet Managers</span>
+            <span class="badge" id="admin-fm-count">0</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Fleet Manager</th><th>Société</th><th>Statut</th>
+                <th>Inscrit le</th><th>Conducteurs</th><th>Véhicules</th>
+                <th>Plan</th><th>MRR</th><th>Dernière connexion</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="admin-fm-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -678,23 +831,22 @@ window.SEED_DATA = {
   claims: [
     {"id":"clm-001","vehicleId":"veh-002","driverId":"drv-002","claimDate":"2026-03-15T10:00:00Z","type":"accident","description":"Accrochage en parking — dommages légers aile arrière gauche","location":"Parking Carrefour, Vincennes","isDriverResponsible":true,"thirdPartyInvolved":false,"policeReportNumber":null,"insurerName":"AXA Entreprises","claimReference":"AXA-2026-789456","status":"settled","estimatedCost":1200,"settledAmount":950,"deductible":250,"currency":"EUR"}
   ],
-  invoices: [
-    {"id":"inv-001","invoiceNumber":"FAC-2026-00042","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-04-01","periodEnd":"2026-04-30","vehicleCount":20,"pricePerVehicle":25,"subtotal":500,"vatRate":20,"vatAmount":100,"total":600,"currency":"EUR","status":"paid","dueDate":"2026-05-01","paidAt":"2026-04-29T10:00:00Z","paymentMethod":"Stripe"},
-    {"id":"inv-002","invoiceNumber":"FAC-2026-00031","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-03-01","periodEnd":"2026-03-31","vehicleCount":19,"pricePerVehicle":25,"subtotal":475,"vatRate":20,"vatAmount":95,"total":570,"currency":"EUR","status":"paid","dueDate":"2026-04-01","paidAt":"2026-03-30T09:00:00Z","paymentMethod":"Stripe"},
-    {"id":"inv-003","invoiceNumber":"FAC-2026-00020","companyId":"cmp-001","contractId":"CTR-2024-00042","periodStart":"2026-02-01","periodEnd":"2026-02-28","vehicleCount":18,"pricePerVehicle":25,"subtotal":450,"vatRate":20,"vatAmount":90,"total":540,"currency":"EUR","status":"paid","dueDate":"2026-03-01","paidAt":"2026-02-28T11:00:00Z","paymentMethod":"Stripe"}
-  ]
+  invoices: []
 };
 </script>
 
+<!-- ── CONFIG (API URL selon environnement) ── -->
+<script src="config.js"></script>
 <!-- ── AUTH UI CONTROLLER ── -->
 <script src="js/utils/api.js"></script>
 <script>
-const ROLE_MAP = { admin: 'ADMIN', fleet_manager: 'FLEET_MANAGER', driver: 'DRIVER' };
-
 const AuthUI = {
+  _inviteToken: null,
+
   show(view) {
     document.getElementById('viewLogin').style.display    = view === 'login'    ? '' : 'none';
     document.getElementById('viewRegister').style.display = view === 'register' ? '' : 'none';
+    document.getElementById('viewInvite').style.display   = view === 'invite'   ? '' : 'none';
   },
 
   fill(email, pwd) {
@@ -712,10 +864,9 @@ const AuthUI = {
     try {
       const res = await API.post('/auth/login', { email, password: pwd });
       API.setToken(res.access_token);
-      // Normalise le user pour l'app (avatar = initiales)
       const u = res.user;
       u.avatar = ((u.firstName[0] || '') + (u.lastName[0] || '')).toUpperCase();
-      u.role   = u.role.toLowerCase(); // l'app attend 'admin', 'fleet_manager', 'driver'
+      u.role   = u.role.toLowerCase();
       Auth.currentUser = u;
       localStorage.setItem(Auth.SESSION_KEY, JSON.stringify(u));
       err.style.display = 'none';
@@ -728,44 +879,94 @@ const AuthUI = {
   },
 
   async register() {
+    const company = document.getElementById('reg-company').value.trim();
+    const siret   = document.getElementById('reg-siret').value.trim();
     const first   = document.getElementById('reg-first').value.trim();
     const last    = document.getElementById('reg-last').value.trim();
     const email   = document.getElementById('reg-email').value.trim();
     const pwd     = document.getElementById('reg-pwd').value;
     const pwd2    = document.getElementById('reg-pwd2').value;
-    const role    = document.getElementById('reg-role').value;
     const err     = document.getElementById('reg-err');
     const ok      = document.getElementById('reg-ok');
 
-    if (!first||!last||!email||!pwd||!pwd2) { this._err(err,'Veuillez remplir tous les champs obligatoires.'); return; }
-    if (pwd.length < 8)  { this._err(err,'Le mot de passe doit faire au moins 8 caractères.'); return; }
-    if (pwd !== pwd2)    { this._err(err,'Les mots de passe ne correspondent pas.'); return; }
+    if (!company||!first||!last||!email||!pwd||!pwd2) { this._err(err,'Veuillez remplir tous les champs obligatoires.'); return; }
+    if (pwd.length < 8) { this._err(err,'Le mot de passe doit faire au moins 8 caractères.'); return; }
+    if (pwd !== pwd2)   { this._err(err,'Les mots de passe ne correspondent pas.'); return; }
 
     try {
       await API.post('/auth/register', {
-        firstName: first,
-        lastName: last,
+        firstName:   first,
+        lastName:    last,
         email,
-        password: pwd,
-        role: ROLE_MAP[role] || 'DRIVER',
-        companyId: 'cmp-001',
+        password:    pwd,
+        companyName: company,
+        ...(siret && { siret }),
       });
       err.style.display = 'none';
-      ok.textContent = '✅ Compte créé avec succès ! Redirection...';
+      ok.textContent = '✅ Compte créé ! Vérifiez votre boîte mail pour activer votre espace.';
       ok.style.display = 'block';
-      setTimeout(() => {
-        ok.style.display = 'none';
-        this.show('login');
-        this.fill(email, pwd);
-      }, 2000);
+      setTimeout(() => { ok.style.display = 'none'; this.show('login'); }, 4000);
     } catch (e) {
       this._err(err, e.message || 'Erreur lors de la création du compte');
     }
   },
 
+  // ── Invitation conducteur ──────────────────────────────────────────────────
+  async loadInvite(token) {
+    this._inviteToken = token;
+    this.show('invite');
+    const info = document.getElementById('inv-info');
+    const sub  = document.getElementById('inv-subtitle');
+    info.textContent = 'Chargement...';
+    try {
+      const data = await API.get(`/auth/invite/${token}`);
+      sub.textContent = `Vous avez été invité à rejoindre ${data.companyName}.`;
+      info.innerHTML  = `<strong>${data.firstName} ${data.lastName}</strong><br>
+        <span style="color:var(--muted)">${data.email}</span><br>
+        <span style="color:var(--muted);font-size:11px;">Société : ${data.companyName}</span>`;
+    } catch (e) {
+      info.textContent = '';
+      this._err(document.getElementById('inv-err'), e.message || 'Invitation invalide ou expirée.');
+      document.getElementById('inv-btn').disabled = true;
+    }
+  },
+
+  async acceptInvite() {
+    const pwd  = document.getElementById('inv-pwd').value;
+    const pwd2 = document.getElementById('inv-pwd2').value;
+    const err  = document.getElementById('inv-err');
+    const ok   = document.getElementById('inv-ok');
+    const btn  = document.getElementById('inv-btn');
+    if (!pwd || !pwd2) { this._err(err, 'Veuillez saisir votre mot de passe.'); return; }
+    if (pwd.length < 8) { this._err(err, 'Le mot de passe doit faire au moins 8 caractères.'); return; }
+    if (pwd !== pwd2)   { this._err(err, 'Les mots de passe ne correspondent pas.'); return; }
+    btn.disabled = true; btn.textContent = 'Activation...';
+    try {
+      const res = await API.post(`/auth/invite/${this._inviteToken}/accept`, { password: pwd });
+      API.setToken(res.access_token);
+      const u = res.user;
+      u.avatar = ((u.firstName[0] || '') + (u.lastName[0] || '')).toUpperCase();
+      u.role   = u.role.toLowerCase();
+      Auth.currentUser = u;
+      localStorage.setItem(Auth.SESSION_KEY, JSON.stringify(u));
+      ok.textContent = '✅ Compte activé ! Connexion en cours...';
+      ok.style.display = 'block';
+      // Nettoie le ?invite= de l'URL sans rechargement
+      history.replaceState(null, '', location.pathname);
+      setTimeout(() => {
+        document.getElementById('authScreen').style.display = 'none';
+        App.launchApp();
+      }, 1500);
+    } catch (e) {
+      this._err(err, e.message || 'Erreur lors de l\'activation du compte');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Activer mon compte';
+    }
+  },
+
   _err(el, msg) {
     el.textContent = msg; el.style.display = 'block';
-    setTimeout(() => el.style.display = 'none', 5000);
+    setTimeout(() => el.style.display = 'none', 6000);
   }
 };
 </script>
@@ -784,8 +985,12 @@ const AuthUI = {
 <script src="js/pages/violations.js"></script>
 <script src="js/pages/claims.js"></script>
 <script src="js/pages/alerts.js"></script>
+<script src="js/pages/contracts.js"></script>
 <script src="js/pages/operations.js"></script>
+<script src="js/pages/invoices.js"></script>
 <script src="js/pages/management.js"></script>
+<script src="js/pages/admin.js"></script>
+<script src="js/pages/driver-dashboard.js"></script>
 <script src="js/app.js"></script>
 
 </body>

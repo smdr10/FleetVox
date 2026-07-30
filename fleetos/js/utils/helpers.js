@@ -15,7 +15,14 @@ const H = {
   },
 
   // Number formatting
-  eur(n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n || 0); },
+  eur(n)   { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n || 0); },
+  money(n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n || 0); },
+
+  // HTML escaping
+  esc(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  },
   km(n) { return new Intl.NumberFormat('fr-FR').format(n || 0) + ' km'; },
   pct(n) { return `${n}%`; },
 
@@ -42,6 +49,16 @@ const H = {
       read: '<span class="pill pill-blue">Lu</span>',
       resolved: '<span class="pill pill-green">Résolu</span>',
       active_contract: '<span class="pill pill-green"><span class="pill-dot"></span>Actif</span>',
+      // Violations
+      contested: '<span class="pill pill-blue">Contesté</span>',
+      // Claims
+      open: '<span class="pill pill-blue">Ouvert</span>',
+      // Contracts
+      pending_signature: '<span class="pill pill-warn">En attente signature</span>',
+      signed: '<span class="pill pill-green">Signé</span>',
+      draft: '<span class="pill pill-gray">Brouillon</span>',
+      // Invoices (fallback — billing utilise _statusPill)
+      issued: '<span class="pill pill-blue">Émise</span>',
     };
     return map[s] || `<span class="pill pill-gray">${status}</span>`;
   },
@@ -63,12 +80,12 @@ const H = {
 
   fuelIcon(type) {
     const t = (type || '').toLowerCase();
-    return { diesel: '⛽', petrol: '⛽', gasoline: '⛽', electric: '⚡', hybrid: '🔋', lpg: '💨' }[t] || '⛽';
+    return { diesel: '⛽', petrol: '⛽', gasoline: '⛽', electric: '⚡', hybrid: '🔋', hybrid_petrol: '🔋', hybrid_diesel: '🔋', ethanol: '🌿', gpl: '💨', lpg: '💨' }[t] || '⛽';
   },
 
   fuelLabel(type) {
     const t = (type || '').toLowerCase();
-    return { diesel: 'Diesel', petrol: 'Essence', gasoline: 'Essence', electric: 'Électrique', hybrid: 'Hybride', lpg: 'GPL' }[t] || type;
+    return { diesel: 'Diesel', petrol: 'Essence', gasoline: 'Essence', electric: 'Électrique', hybrid: 'Hybride', hybrid_petrol: 'Hybride essence', hybrid_diesel: 'Hybride diesel', ethanol: 'Éthanol (E85)', gpl: 'GPL', lpg: 'GPL' }[t] || type;
   },
 
   acqLabel(type) {
@@ -125,5 +142,22 @@ const H = {
 
   actionBtn(label, cls, onclick) {
     return `<button class="btn ${cls} btn-sm" onclick="${onclick}">${label}</button>`;
-  }
+  },
+
+  attachLink(url) {
+    if (!url) return '<span style="color:var(--muted);font-size:11px;">Aucun document</span>';
+    const filename = url.split('/').pop();
+    const ext = filename.split('.').pop().toLowerCase();
+    const isPdf = ext === 'pdf';
+    const icon = isPdf ? '📕' : '🖼️';
+    const typeLabel = isPdf ? 'PDF' : ext.toUpperCase();
+    const name = filename.length > 18 ? filename.slice(0, 16) + '…' : filename;
+    return `<a href="${(typeof CONFIG !== 'undefined' && CONFIG.API_URL ? CONFIG.API_URL.replace('/api','') : 'http://localhost:3000')}${url}" target="_blank" style="display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.25);border-radius:7px;padding:5px 10px;text-decoration:none;min-width:120px;">
+      <span style="font-size:18px;line-height:1;">${icon}</span>
+      <span>
+        <span style="display:block;font-size:11px;font-weight:600;color:var(--accent);">Voir le justificatif</span>
+        <span style="display:block;font-size:10px;color:var(--muted);">${name} · ${typeLabel}</span>
+      </span>
+    </a>`;
+  },
 };

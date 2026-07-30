@@ -3,7 +3,7 @@
 // ══════════════════════════════════════════════════════
 
 const API = {
-  BASE: 'http://localhost:3000/api',
+  BASE: (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : 'http://localhost:3000/api',
   TOKEN_KEY: 'fleetos_token',
 
   getToken()        { return localStorage.getItem(this.TOKEN_KEY); },
