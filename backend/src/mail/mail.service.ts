@@ -44,6 +44,8 @@ export class MailService {
     }
   }
 
+  isDevMode(): boolean { return this.devMode; }
+
   // ── API publique ─────────────────────────────────────────────────────────
 
   async sendVerificationEmail(to: string, firstName: string, token: string) {
