@@ -1,0 +1,7 @@
+[build]
+  publish = "fleetos"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
