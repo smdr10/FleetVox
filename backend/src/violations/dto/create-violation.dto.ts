@@ -8,4 +8,5 @@ export class CreateViolationDto {
   amount: number;
   pointsLost?: number;
   drivingScoreImpact?: number;
+  attachmentUrl?: string;
 }

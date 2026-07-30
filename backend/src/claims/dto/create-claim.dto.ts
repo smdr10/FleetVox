@@ -9,6 +9,10 @@ export class CreateClaimDto {
   thirdPartyInvolved?: boolean;
   policeReportNumber?: string;
   insurerName?: string;
+  insuranceContractNumber?: string;
+  insuranceStartDate?: string;
+  insuranceEndDate?: string;
   estimatedCost?: number;
   deductible?: number;
+  attachmentUrl?: string;
 }

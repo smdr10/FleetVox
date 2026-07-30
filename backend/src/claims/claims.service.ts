@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClaimDto } from './dto/create-claim.dto';
 import { UpdateClaimDto } from './dto/update-claim.dto';
+import { Role } from '@prisma/client';
 
 const CLAIM_SELECT = {
   id: true,
@@ -15,7 +16,11 @@ const CLAIM_SELECT = {
   thirdPartyInvolved: true,
   policeReportNumber: true,
   insurerName: true,
+  insuranceContractNumber: true,
+  insuranceStartDate: true,
+  insuranceEndDate: true,
   claimReference: true,
+  attachmentUrl: true,
   status: true,
   estimatedCost: true,
   settledAmount: true,
@@ -31,9 +36,18 @@ export class ClaimsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(requester: any, vehicleId?: string, status?: string) {
-    const where: any = { vehicle: { companyId: requester.companyId } };
+    const where: any = { vehicle: { is: { companyId: requester.companyId } } };
     if (vehicleId) where.vehicleId = vehicleId;
     if (status)    where.status    = status.toUpperCase();
+
+    // DRIVER : uniquement ses propres sinistres
+    if (requester.role === Role.DRIVER) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { userId: requester.id, companyId: requester.companyId },
+      });
+      if (!driver) return [];
+      where.driverId = driver.id;
+    }
 
     return this.prisma.claim.findMany({
       where,
@@ -43,10 +57,17 @@ export class ClaimsService {
   }
 
   async findOne(id: string, requester: any) {
-    const c = await this.prisma.claim.findFirst({
-      where: { id, vehicle: { companyId: requester.companyId } },
-      select: CLAIM_SELECT,
-    });
+    const where: any = { id, vehicle: { is: { companyId: requester.companyId } } };
+
+    if (requester.role === Role.DRIVER) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { userId: requester.id, companyId: requester.companyId },
+      });
+      if (!driver) throw new ForbiddenException();
+      where.driverId = driver.id;
+    }
+
+    const c = await this.prisma.claim.findFirst({ where, select: CLAIM_SELECT });
     if (!c) throw new NotFoundException('Sinistre introuvable');
     return c;
   }
@@ -64,9 +85,14 @@ export class ClaimsService {
       if (!driver) throw new NotFoundException('Conducteur introuvable');
     }
 
-    const { claimDate, ...rest } = dto;
+    const { claimDate, insuranceStartDate, insuranceEndDate, ...rest } = dto;
     return this.prisma.claim.create({
-      data: { ...rest, claimDate: new Date(claimDate) },
+      data: {
+        ...rest,
+        claimDate: new Date(claimDate),
+        ...(insuranceStartDate && { insuranceStartDate: new Date(insuranceStartDate) }),
+        ...(insuranceEndDate   && { insuranceEndDate:   new Date(insuranceEndDate) }),
+      },
       select: CLAIM_SELECT,
     });
   }
@@ -87,7 +113,11 @@ export class ClaimsService {
         ...(dto.deductible           !== undefined && { deductible:           dto.deductible }),
         ...(dto.isDriverResponsible  !== undefined && { isDriverResponsible:  dto.isDriverResponsible }),
         ...(dto.thirdPartyInvolved   !== undefined && { thirdPartyInvolved:   dto.thirdPartyInvolved }),
-        ...(dto.policeReportNumber   !== undefined && { policeReportNumber:   dto.policeReportNumber }),
+        ...(dto.policeReportNumber        !== undefined && { policeReportNumber:        dto.policeReportNumber }),
+        ...(dto.insuranceContractNumber   !== undefined && { insuranceContractNumber:   dto.insuranceContractNumber }),
+        ...(dto.insuranceStartDate        !== undefined && { insuranceStartDate:        dto.insuranceStartDate ? new Date(dto.insuranceStartDate) : null }),
+        ...(dto.insuranceEndDate          !== undefined && { insuranceEndDate:          dto.insuranceEndDate   ? new Date(dto.insuranceEndDate)   : null }),
+        ...(dto.attachmentUrl             !== undefined && { attachmentUrl:             dto.attachmentUrl }),
       },
       select: CLAIM_SELECT,
     });

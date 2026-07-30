@@ -24,7 +24,7 @@ export class AlertsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(requester: any, status?: string) {
-    const where: any = { vehicle: { companyId: requester.companyId } };
+    const where: any = { vehicle: { is: { companyId: requester.companyId } } };
     if (status) where.status = status.toUpperCase();
 
     return this.prisma.alert.findMany({
@@ -36,7 +36,7 @@ export class AlertsService {
 
   async findOne(id: string, requester: any) {
     const a = await this.prisma.alert.findFirst({
-      where: { id, vehicle: { companyId: requester.companyId } },
+      where: { id, vehicle: { is: { companyId: requester.companyId } } },
       select: ALERT_SELECT,
     });
     if (!a) throw new NotFoundException('Alerte introuvable');

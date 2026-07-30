@@ -56,6 +56,8 @@ Pages.claims = {
           if (c.status === 'OPEN')        actionBtn = `<button class="btn btn-ghost btn-sm" onclick="Pages.claims.transition('${c.id}','IN_PROGRESS')">▶ Instruire</button>`;
           else if (c.status === 'IN_PROGRESS') actionBtn = `<button class="btn btn-ghost btn-sm" onclick="Pages.claims.openSettle('${c.id}')" style="color:var(--accent)">✓ Régler</button>`;
 
+          const attach = H.attachLink(c.attachmentUrl);
+
           return `<tr>
             <td class="mono">${H.date(c.claimDate)}</td>
             <td><strong>${veh ? veh.licensePlate : '—'}</strong><div style="font-size:10px;color:var(--muted)">${veh ? veh.brand + ' ' + veh.model : ''}</div></td>
@@ -66,11 +68,12 @@ Pages.claims = {
             <td class="mono" style="font-size:10px;">${c.claimReference || '<span style="color:var(--muted)">—</span>'}</td>
             <td><strong>${c.estimatedCost ? H.eur(c.estimatedCost) : '<span style="color:var(--muted)">—</span>'}</strong></td>
             <td>${H.pill(c.status)}</td>
+            <td>${attach}</td>
             <td style="white-space:nowrap;">${actionBtn}</td>
             <td><button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="Pages.claims.confirmDelete('${c.id}')">🗑</button></td>
           </tr>`;
         }).join('')
-      : `<tr><td colspan="11">${H.empty('🛡️', 'Aucun sinistre enregistré')}</td></tr>`;
+      : `<tr><td colspan="12">${H.empty('🛡️', 'Aucun sinistre enregistré')}</td></tr>`;
   },
 
   async transition(id, newStatus) {

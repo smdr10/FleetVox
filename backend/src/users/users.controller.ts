@@ -17,7 +17,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
-type RequestingUser = Pick<User, 'id' | 'role' | 'companyId'>;
+type RequestingUser = Pick<User, 'id' | 'role'> & { companyId: string };
 
 @Controller('users')
 @UseGuards(JwtAuthGuard)

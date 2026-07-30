@@ -7,6 +7,7 @@ export class UpdateDriverDto {
   licenseNumber?: string;
   licenseCategory?: string;
   licenseIssuedAt?: string;
+  licenseIssuedCountry?: string;
   licenseExpiresAt?: string;
   licensePoints?: number;
   hasAdr?: boolean;

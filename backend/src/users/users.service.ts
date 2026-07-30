@@ -20,7 +20,7 @@ const USER_SELECT = {
   updatedAt: true,
 } as const;
 
-type RequestingUser = Pick<User, 'id' | 'role' | 'companyId'>;
+type RequestingUser = Pick<User, 'id' | 'role'> & { companyId: string };
 
 @Injectable()
 export class UsersService {

@@ -22,7 +22,9 @@ const Router = {
     reporting: 'Reporting & IA',
     rse: 'RSE & Transition énergétique',
     notifications: 'Notifications',
-    settings: 'Paramètres société'
+    settings: 'Paramètres société',
+    admin: 'Administration — Super Admin',
+    'driver-dashboard': 'Mon tableau de bord',
   },
   addBtns: {
     dashboard: { label: '+ Nouveau véhicule', action: 'App.openAddVehicle()' },
@@ -33,6 +35,7 @@ const Router = {
     violations: { label: '+ Ajouter infraction', action: 'App.openAddViolation()' },
     claims: { label: '+ Déclarer sinistre', action: 'App.openAddClaim()' },
     calendar: { label: '+ Réservation', action: 'App.openAddEvent()' },
+    billing: { label: '+ Générer facture', action: 'Pages.billing.openGenerate()' },
   },
 
   go(page) {
@@ -110,6 +113,10 @@ const Modal = {
 
   save() {
     if (this._action) this._action();
+  },
+
+  setBody(html) {
+    document.getElementById('modalBody').innerHTML = html;
   },
 
   maybeClose(e) {

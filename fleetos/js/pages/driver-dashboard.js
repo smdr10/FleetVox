@@ -19,6 +19,22 @@ Pages['driver-dashboard'] = {
 
     const { driver, vehicle, recentFuels, avgConsumption, maintenances, violations, activeClaims, driverEvents, documentAlerts } = this._data;
 
+    // Fusionner les maintenances assignées au conducteur avec les événements agenda
+    const now = new Date();
+    const maintEvents = (maintenances || [])
+      .filter(m => m.driverId && m.scheduledAt && new Date(m.scheduledAt) >= now)
+      .map(m => ({
+        _isMaint: true,
+        id:          m.id,
+        title:       '🔧 ' + m.label,
+        description: m.description || (m.garageName ? 'Garage : ' + m.garageName : null),
+        startAt:     m.scheduledAt,
+        endAt:       null,
+        location:    m.garageAddress || m.garageName || null,
+      }));
+    const allEvents = [...(driverEvents || []), ...maintEvents]
+      .sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+
     el.innerHTML = `
       ${this._renderAlerts(documentAlerts)}
       <div class="grid-2" style="margin-bottom:16px;">
@@ -33,7 +49,7 @@ Pages['driver-dashboard'] = {
         ${this._renderViolationsCard(violations)}
         ${this._renderClaimsCard(activeClaims)}
       </div>
-      ${this._renderEventsCard(driverEvents || [])}
+      ${this._renderEventsCard(allEvents)}
     `;
   },
 
@@ -198,15 +214,18 @@ Pages['driver-dashboard'] = {
           ? `${H.date(e.startAt)} · ${new Date(e.startAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}–${new Date(e.endAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`
           : `${H.date(e.startAt)} → ${H.date(e.endAt)}`
         : H.date(e.startAt);
+      const tag = e._isMaint
+        ? `<span class="pill pill-warn" style="font-size:10px;vertical-align:middle;">Maintenance</span>`
+        : `<span class="pill pill-blue" style="font-size:10px;vertical-align:middle;">Événement</span>`;
       return `<div style="padding:10px 0;border-bottom:1px solid var(--border);">
-        <div style="font-weight:600;margin-bottom:2px;">${H.esc(e.title)}</div>
+        <div style="font-weight:600;margin-bottom:4px;">${H.esc(e.title)} ${tag}</div>
         <div style="font-size:12px;color:var(--muted);">📅 ${timeRange}${e.location ? ` · 📍 ${H.esc(e.location)}` : ''}</div>
         ${e.description ? `<div style="font-size:12px;margin-top:4px;color:var(--text2);">${H.esc(e.description)}</div>` : ''}
       </div>`;
     }).join('');
 
     return `<div class="card">
-      <div class="card-header"><span>📅</span><span class="card-title">Mon planning</span></div>
+      <div class="card-header"><span>📅</span><span class="card-title">Mon planning</span><span style="font-size:12px;color:var(--muted);">${events.length} événement${events.length > 1 ? 's' : ''}</span></div>
       <div class="card-body" style="padding:0 16px;">${rows}</div>
     </div>`;
   },

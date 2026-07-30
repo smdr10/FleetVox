@@ -425,7 +425,7 @@ export class DriversService {
         orderBy: { scheduledAt: 'asc' },
         select: {
           id: true, label: true, type: true, status: true,
-          scheduledAt: true, totalCost: true, garageName: true,
+          scheduledAt: true, totalCost: true, garageName: true, garageAddress: true,
           description: true, driverId: true, acknowledgedAt: true,
         },
       }),

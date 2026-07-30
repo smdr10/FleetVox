@@ -12,4 +12,5 @@ export class UpdateMaintenanceDto {
   laborCost?: number;
   partsCost?: number;
   totalCost?: number;
+  attachmentUrl?: string;
 }

@@ -29,7 +29,7 @@ export class FuelService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(requester: any, vehicleId?: string) {
-    const where: any = { vehicle: { companyId: requester.companyId } };
+    const where: any = { vehicle: { is: { companyId: requester.companyId } } };
     if (vehicleId) where.vehicleId = vehicleId;
 
     if (requester.role === Role.DRIVER) {
@@ -48,8 +48,18 @@ export class FuelService {
   }
 
   async getStats(requester: any) {
+    // DRIVER : restreindre à son propre profil conducteur
+    const driverFilter: any = {};
+    if (requester.role === Role.DRIVER) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { userId: requester.id, companyId: requester.companyId },
+      });
+      if (!driver) return { totalCost: 0, totalLiters: 0, anomalyCount: 0, avgPricePerLiter: 0, byVehicle: [] };
+      driverFilter.driverId = driver.id;
+    }
+
     const fuels = await this.prisma.fuel.findMany({
-      where: { vehicle: { companyId: requester.companyId } },
+      where: { vehicle: { is: { companyId: requester.companyId } }, ...driverFilter },
       select: {
         vehicleId: true, quantityLiters: true, totalCost: true,
         pricePerLiter: true, mileageAtFuel: true, isAnomaly: true,
@@ -98,10 +108,17 @@ export class FuelService {
   }
 
   async findOne(id: string, requester: any) {
-    const fuel = await this.prisma.fuel.findFirst({
-      where: { id, vehicle: { companyId: requester.companyId } },
-      select: FUEL_SELECT,
-    });
+    const where: any = { id, vehicle: { is: { companyId: requester.companyId } } };
+
+    if (requester.role === Role.DRIVER) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { userId: requester.id, companyId: requester.companyId },
+      });
+      if (!driver) throw new ForbiddenException();
+      where.driverId = driver.id;
+    }
+
+    const fuel = await this.prisma.fuel.findFirst({ where, select: FUEL_SELECT });
     if (!fuel) throw new NotFoundException('Plein introuvable');
     return fuel;
   }
@@ -139,8 +156,8 @@ export class FuelService {
   }
 
   async update(id: string, dto: UpdateFuelDto, requester: any) {
-    const fuel = await this.findOne(id, requester);
     if (requester.role === Role.DRIVER) throw new ForbiddenException();
+    await this.findOne(id, requester);
 
     return this.prisma.fuel.update({
       where: { id },

@@ -4,12 +4,12 @@ import {
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
-import { Role, VehicleStatus, User } from '@prisma/client';
+import { Role, VehicleStatus, User, SubscriptionStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 
-type RequestingUser = Pick<User, 'id' | 'email' | 'role' | 'companyId'>;
+type RequestingUser = Pick<User, 'id' | 'email' | 'role'> & { companyId: string };
 
 // Champs renvoyés dans la liste et le détail
 const VEHICLE_SELECT = {
@@ -35,6 +35,9 @@ const VEHICLE_SELECT = {
   aiRiskScore: true,
   aiRiskPart: true,
   contractId: true,
+  carteGriseUrl: true,
+  controleTechniqueUrl: true,
+  assuranceUrl: true,
   companyId: true,
   driverId: true,
   createdAt: true,
@@ -76,6 +79,30 @@ export class VehiclesService {
   }
 
   async create(dto: CreateVehicleDto, requester: RequestingUser) {
+    // Vérification abonnement : limite de véhicules + statut
+    const sub = await this.prisma.subscription.findUnique({
+      where: { companyId: requester.companyId },
+    });
+    if (sub) {
+      if (sub.status === SubscriptionStatus.SUSPENDED || sub.status === SubscriptionStatus.CANCELLED) {
+        throw new ForbiddenException(
+          'Votre abonnement est suspendu ou annulé. Contactez le support pour réactiver votre compte.',
+        );
+      }
+      if (sub.vehicleLimit !== null) {
+        const activeCount = await this.prisma.vehicle.count({
+          where: { companyId: requester.companyId, status: VehicleStatus.ACTIVE },
+        });
+        if (activeCount >= sub.vehicleLimit) {
+          const nextPlan = sub.plan === 'STARTER' ? 'PRO' : 'ENTERPRISE';
+          throw new ForbiddenException(
+            `Limite de ${sub.vehicleLimit} véhicules atteinte sur le plan ${sub.plan}. ` +
+            `Passez au plan ${nextPlan} pour continuer.`,
+          );
+        }
+      }
+    }
+
     await this.checkLicensePlateUnique(dto.licensePlate);
     await this.checkVinUnique(dto.vin);
 
@@ -198,6 +225,19 @@ export class VehiclesService {
       where: { vin, ...(excludeId ? { NOT: { id: excludeId } } : {}) },
     });
     if (existing) throw new ConflictException('VIN déjà utilisé');
+  }
+
+  async updateDocumentUrls(
+    id: string,
+    requester: RequestingUser,
+    urls: { carteGriseUrl?: string; controleTechniqueUrl?: string; assuranceUrl?: string },
+  ) {
+    await this.findOne(id, requester);
+    const data: Record<string, string> = {};
+    if (urls.carteGriseUrl)        data.carteGriseUrl        = urls.carteGriseUrl;
+    if (urls.controleTechniqueUrl) data.controleTechniqueUrl = urls.controleTechniqueUrl;
+    if (urls.assuranceUrl)         data.assuranceUrl         = urls.assuranceUrl;
+    return this.prisma.vehicle.update({ where: { id }, data, select: VEHICLE_SELECT });
   }
 
   private async generateVehicleNumber(companyId: string): Promise<string> {

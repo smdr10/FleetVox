@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Signature de contrat — FleetOS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; }
+    .header { background: #161b22; border-bottom: 1px solid #30363d; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    .logo { font-weight: 800; font-size: 18px; color: #00e5a0; letter-spacing: -0.5px; }
+    .subtitle { font-size: 13px; color: #8b949e; }
+    .container { max-width: 800px; margin: 32px auto; padding: 0 16px 80px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    .card-title { font-size: 14px; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-loa    { background: #6366f122; color: #818cf8; }
+    .badge-lld    { background: #0ea5e922; color: #38bdf8; }
+    .badge-credit { background: #f59e0b22; color: #fbbf24; }
+    .badge-bail   { background: #8b5cf622; color: #a78bfa; }
+    .badge-vente  { background: #10b98122; color: #34d399; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { margin-bottom: 8px; font-size: 13px; }
+    .field-label { color: #8b949e; font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 2px; }
+    .field-value { color: #e6edf3; }
+    .clause { margin-bottom: 18px; }
+    .clause-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; color: #00e5a0; }
+    .clause-content { font-size: 12px; line-height: 1.7; color: #8b949e; text-align: justify; }
+    hr { border: none; border-top: 1px solid #30363d; margin: 20px 0; }
+    canvas { border: 2px solid #30363d; border-radius: 8px; background: #fff; cursor: crosshair; display: block; margin: 12px auto; touch-action: none; }
+    .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #00e5a0; color: #0d1117; }
+    .btn-ghost { background: transparent; color: #8b949e; border: 1px solid #30363d; }
+    .btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+    .alert { padding: 14px 18px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .alert-warn { background: #f59e0b22; border: 1px solid #f59e0b44; color: #fbbf24; }
+    .alert-success { background: #10b98122; border: 1px solid #10b98144; color: #34d399; }
+    .alert-danger  { background: #ef444422; border: 1px solid #ef444444; color: #f87171; }
+    #loading { text-align: center; padding: 60px; color: #8b949e; font-size: 15px; }
+    .mono { font-family: monospace; font-size: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } canvas { width: 100%; height: auto; } }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">FleetOS</div>
+    <div class="subtitle">Signature électronique de contrat</div>
+  </div>
+</div>
+
+<div class="container">
+  <div id="loading">⏳ Chargement du contrat...</div>
+  <div id="content" style="display:none;"></div>
+</div>
+
+<script>
+const API_BASE = 'http://127.0.0.1:3000/api';
+
+const TYPE_LABEL = {
+  LOA: 'Location avec Option d\'Achat (LOA)',
+  LLD: 'Location Longue Durée (LLD)',
+  CREDIT_CLASSIQUE: 'Crédit Classique',
+  CREDIT_BAIL: 'Crédit-Bail',
+  VENTE: 'Vente',
+};
+const TYPE_BADGE = {
+  LOA: 'badge-loa', LLD: 'badge-lld',
+  CREDIT_CLASSIQUE: 'badge-credit', CREDIT_BAIL: 'badge-bail', VENTE: 'badge-vente',
+};
+
+function fmt(v)  { return v ? new Date(v).toLocaleDateString('fr-FR') : '—'; }
+function eur(v)  { return v != null ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(v) : '—'; }
+
+const token = new URLSearchParams(location.search).get('token');
+
+async function load() {
+  if (!token) { showError('Lien de signature invalide.'); return; }
+  try {
+    const res = await fetch(`${API_BASE}/sign/${token}`);
+    if (!res.ok) { const d = await res.json(); showError(d.message || 'Lien invalide ou expiré.'); return; }
+    const contract = await res.json();
+    render(contract);
+  } catch (e) {
+    showError('Impossible de charger le contrat. Vérifiez votre connexion.');
+  }
+}
+
+function showError(msg) {
+  document.getElementById('loading').innerHTML = `<div class="alert alert-danger">${msg}</div>`;
+}
+
+function render(c) {
+  document.getElementById('loading').style.display = 'none';
+  const el = document.getElementById('content');
+  el.style.display = '';
+
+  const clauses = Array.isArray(c.clauses) ? c.clauses : [];
+  const veh = c.vehicle || {};
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+        <span class="badge ${TYPE_BADGE[c.type] || ''}">${TYPE_LABEL[c.type] || c.type}</span>
+        <span style="font-size:20px;font-weight:800;">${c.contractNumber}</span>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card-title">Partie A — Vendeur / Bailleur</div>
+          <div class="field"><div class="field-label">Raison sociale</div><div class="field-value">${c.partyAName}</div></div>
+          <div class="field"><div class="field-label">Adresse</div><div class="field-value">${c.partyAAddress}</div></div>
+          <div class="field"><div class="field-label">SIRET</div><div class="field-value mono">${c.partyASiret}</div></div>
+        </div>
+        <div>
+          <div class="card-title">Partie B — Client / Locataire</div>
+          <div class="field"><div class="field-label">Nom / Raison sociale</div><div class="field-value">${c.partyBName}</div></div>
+          <div class="field"><div class="field-label">Adresse</div><div class="field-value">${c.partyBAddress}</div></div>
+          ${c.partyBSiret ? `<div class="field"><div class="field-label">SIRET</div><div class="field-value mono">${c.partyBSiret}</div></div>` : ''}
+        </div>
+      </div>
+
+      <hr/>
+
+      <div class="card-title">Véhicule</div>
+      <div class="grid-2">
+        <div class="field"><div class="field-label">Immatriculation</div><div class="field-value mono">${veh.licensePlate || '—'}</div></div>
+        <div class="field"><div class="field-label">Marque / Modèle</div><div class="field-value">${veh.brand || ''} ${veh.model || ''}</div></div>
+        <div class="field"><div class="field-label">VIN</div><div class="field-value mono" style="font-size:11px;">${veh.vin || '—'}</div></div>
+        <div class="field"><div class="field-label">Année</div><div class="field-value">${veh.year || '—'}</div></div>
+      </div>
+
+      <hr/>
+
+      <div class="card-title">Conditions financières</div>
+      <div class="grid-2">
+        <div class="field"><div class="field-label">Montant</div><div class="field-value">${eur(c.amount)}</div></div>
+        ${c.deposit ? `<div class="field"><div class="field-label">Apport / 1er loyer</div><div class="field-value">${eur(c.deposit)}</div></div>` : ''}
+        <div class="field"><div class="field-label">Date de début</div><div class="field-value">${fmt(c.startDate)}</div></div>
+        ${c.endDate ? `<div class="field"><div class="field-label">Date de fin</div><div class="field-value">${fmt(c.endDate)}</div></div>` : ''}
+        ${c.mileageLimit ? `<div class="field"><div class="field-label">Kilométrage contractuel</div><div class="field-value">${c.mileageLimit.toLocaleString('fr-FR')} km</div></div>` : ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Clauses du contrat</div>
+      ${clauses.map(cl => `
+        <div class="clause">
+          <div class="clause-title">${cl.titre}</div>
+          <div class="clause-content">${cl.contenu}</div>
+        </div>
+      `).join('<hr/>')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">Partie A — Déjà signé</div>
+      <div class="alert alert-success">✅ La Partie A a signé le contrat — ${fmt(c.partyASignedAt)}</div>
+
+      <div class="card-title" style="margin-top:24px;">Votre signature — Partie B</div>
+      <p style="font-size:13px;color:#8b949e;margin-bottom:12px;">En signant, vous acceptez l'intégralité des clauses du contrat ci-dessus.</p>
+      <canvas id="sig-canvas" width="600" height="160"></canvas>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="clearCanvas()">✕ Effacer</button>
+        <button class="btn btn-primary" id="sign-btn" onclick="submitSignature()">✅ Signer et valider</button>
+      </div>
+      <p style="font-size:11px;color:#8b949e;text-align:center;margin-top:10px;">
+        ${c.partyBName} · ${new Date().toLocaleDateString('fr-FR')}
+      </p>
+      <div id="sign-result"></div>
+    </div>`;
+
+  initCanvas();
+}
+
+let drawing = false;
+function initCanvas() {
+  const canvas = document.getElementById('sig-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    const scaleX = canvas.width  / r.width;
+    const scaleY = canvas.height / r.height;
+    return { x: (src.clientX - r.left) * scaleX, y: (src.clientY - r.top) * scaleY };
+  };
+
+  canvas.addEventListener('mousedown',  (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+  canvas.addEventListener('mousemove',  (e) => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+  canvas.addEventListener('mouseup',    () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+  canvas.addEventListener('touchmove',  (e) => { e.preventDefault(); if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+  canvas.addEventListener('touchend',   () => drawing = false);
+}
+
+function clearCanvas() {
+  const canvas = document.getElementById('sig-canvas');
+  if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function isBlank(canvas) {
+  return !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v !== 0);
+}
+
+async function submitSignature() {
+  const canvas = document.getElementById('sig-canvas');
+  if (!canvas || isBlank(canvas)) { alert('Veuillez dessiner votre signature.'); return; }
+
+  const btn = document.getElementById('sign-btn');
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours...';
+
+  try {
+    const res = await fetch(`${API_BASE}/sign/${token}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signatureData: canvas.toDataURL('image/png') }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Erreur lors de la signature');
+
+    document.getElementById('sign-result').innerHTML = `
+      <div class="alert alert-success" style="margin-top:20px;">
+        ✅ <strong>Contrat signé avec succès !</strong><br>
+        Le contrat <strong>${data.contractNumber}</strong> est maintenant doublement signé.
+        ${data.pdfUrl ? `<br><a href="http://localhost:3000${data.pdfUrl}" target="_blank" style="color:#34d399;">⬇️ Télécharger le contrat PDF</a>` : ''}
+      </div>`;
+
+    canvas.style.display = 'none';
+    document.querySelector('.btn-row').style.display = 'none';
+  } catch (e) {
+    document.getElementById('sign-result').innerHTML = `<div class="alert alert-danger" style="margin-top:12px;">❌ ${e.message}</div>`;
+    btn.disabled = false;
+    btn.textContent = '✅ Signer et valider';
+  }
+}
+
+load();
+</script>
+</body>
+</html>

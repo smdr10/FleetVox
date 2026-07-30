@@ -57,6 +57,8 @@ Pages.violations = {
           const actionBtn = v.status === 'PENDING'
             ? `<button class="btn btn-ghost btn-sm" onclick="Pages.violations.markPaid('${v.id}')">✓ Payée</button>`
             : '';
+          const attach = H.attachLink(v.attachmentUrl);
+
           return `<tr>
             <td class="mono">${H.date(v.violationDate)}</td>
             <td><strong>${veh ? veh.licensePlate : '—'}</strong><div style="font-size:10px;color:var(--muted)">${veh ? veh.brand + ' ' + veh.model : ''}</div></td>
@@ -68,11 +70,12 @@ Pages.violations = {
             <td style="color:var(--danger);font-weight:600;">${v.pointsLost ? '-' + v.pointsLost + ' pts' : '—'}</td>
             <td style="color:var(--danger);font-size:12px;">${v.drivingScoreImpact ? v.drivingScoreImpact : '—'}</td>
             <td>${H.pill(v.status)}</td>
+            <td>${attach}</td>
             <td style="white-space:nowrap;">${actionBtn}</td>
             <td><button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="Pages.violations.confirmDelete('${v.id}')">🗑</button></td>
           </tr>`;
         }).join('')
-      : `<tr><td colspan="12">${H.empty('⚠️', 'Aucune infraction enregistrée')}</td></tr>`;
+      : `<tr><td colspan="13">${H.empty('⚠️', 'Aucune infraction enregistrée')}</td></tr>`;
   },
 
   async markPaid(id) {

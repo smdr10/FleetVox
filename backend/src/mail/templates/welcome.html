@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bienvenue sur FleetOS</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="560" style="max-width:560px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+
+          <!-- Header with gradient -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:36px 40px 32px;">
+              <p style="margin:0 0 16px;color:#4fc3f7;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">FleetOS</p>
+              <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;line-height:1.3;">Bienvenue, {{FIRST_NAME}} 👋</h1>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:36px 40px 16px;">
+              <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.6;">
+                Votre compte FleetOS est maintenant actif. Vous faites partie de la flotte <strong>{{COMPANY_NAME}}</strong>.
+              </p>
+              <p style="margin:0 0 32px;font-size:15px;color:#374151;line-height:1.6;">
+                Vous pouvez dès maintenant accéder à votre espace pour consulter vos assignations de véhicule, vos trajets et votre historique.
+              </p>
+
+              <!-- Features list -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
+                <tr>
+                  <td style="background:#f8fafc;border-radius:6px;padding:20px 24px;">
+                    <p style="margin:0 0 12px;font-size:13px;font-weight:600;color:#111827;">Ce que vous pouvez faire :</p>
+                    <p style="margin:0 0 8px;font-size:13px;color:#374151;line-height:1.5;">→ Consulter votre véhicule assigné et son état</p>
+                    <p style="margin:0 0 8px;font-size:13px;color:#374151;line-height:1.5;">→ Suivre vos pleins et consommations carburant</p>
+                    <p style="margin:0 0 8px;font-size:13px;color:#374151;line-height:1.5;">→ Voir les maintenances planifiées sur votre véhicule</p>
+                    <p style="margin:0;font-size:13px;color:#374151;line-height:1.5;">→ Accéder à vos infractions et sinistres</p>
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="border-radius:6px;background:#1a1a2e;">
+                    <a href="{{LOGIN_URL}}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;letter-spacing:0.2px;">
+                      Accéder à FleetOS
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Divider -->
+          <tr>
+            <td style="padding:24px 40px 0;">
+              <hr style="border:none;border-top:1px solid #e5e7eb;">
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 40px 32px;">
+              <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.6;">
+                Des questions ? Contactez votre gestionnaire de flotte.<br>
+                Cet email a été envoyé automatiquement — merci de ne pas y répondre.
+              </p>
+              <p style="margin:12px 0 0;font-size:11px;color:#d1d5db;">© FleetOS — Gestion de flotte automobile</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

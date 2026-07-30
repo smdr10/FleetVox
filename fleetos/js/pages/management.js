@@ -2,71 +2,9 @@
 // pages/management.js
 // ══════════════════════════════════════════════════════
 
-// ── CONTRACTS ──
-Pages.contracts = {
-  render() {
-    const co = DB.get('companies')[0] || {};
-    const vehicles = DB.get('vehicles');
-    const active = vehicles.filter(v => v.status === 'active').length;
+// Pages.contracts est défini dans contracts.js (connecté API) — ne pas redéfinir ici.
 
-    document.getElementById('contracts-header').innerHTML = `
-      <div class="card-header"><span>📋</span><span class="card-title">Contrat global</span>${H.pill('active_contract')}</div>
-      <div class="card-body">
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:14px;">
-          <div><div class="stat-label">N° Contrat</div>${H.ctag(co.contractId)}</div>
-          <div><div class="stat-label">Plan souscrit</div><strong style="font-size:14px;text-transform:capitalize;">${co.plan}</strong></div>
-          <div><div class="stat-label">Véhicules</div><strong style="font-size:14px;">${active} / ${co.maxVehicles} inclus</strong></div>
-          <div><div class="stat-label">Renouvellement</div><strong style="font-size:14px;">${H.date(co.contractEnd)}</strong></div>
-        </div>
-        <div class="divider"></div>
-        <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);">
-          Facturation mensuelle · ${H.eur(co.pricePerVehicle)}/véhicule · Renouvellement automatique
-          <button class="btn btn-ghost btn-sm" style="margin-left:auto;">📥 Télécharger contrat</button>
-        </div>
-      </div>
-    `;
-
-    document.getElementById('docs-tbody').innerHTML = vehicles.map(v => `<tr>
-      <td>${v.brand} ${v.model} ${v.year}</td>
-      <td><strong>${v.licensePlate}</strong></td>
-      <td>${H.ctStatus(v.insuranceExpiry)} <span style="font-size:10px;color:var(--muted);">${H.date(v.insuranceExpiry)}</span></td>
-      <td>${H.ctStatus(v.ctExpiry)} <span style="font-size:10px;color:var(--muted);">${H.date(v.ctExpiry)}</span></td>
-      <td><span class="pill pill-blue">Crit'Air ${v.critAir}</span></td>
-      <td><span class="pill pill-gray" style="text-transform:uppercase;">${H.acqLabel(v.acquisitionType)}</span></td>
-      <td><button class="btn btn-ghost btn-sm">📥 Carte grise</button></td>
-    </tr>`).join('');
-  }
-};
-
-// ── BILLING ──
-Pages.billing = {
-  render() {
-    const co = DB.get('companies')[0] || {};
-    const vehicles = DB.get('vehicles');
-    const active = vehicles.filter(v => v.status === 'active').length;
-    const ht = active * (co.pricePerVehicle || 25);
-    const tva = ht * 0.2;
-
-    document.getElementById('billing-stats').innerHTML = `
-      <div class="stat-card"><div class="stat-label">Prochaine facture HT</div><div class="stat-value">${H.eur(ht)}</div><div class="stat-sub">${active} véhicules × ${H.eur(co.pricePerVehicle)}</div></div>
-      <div class="stat-card info"><div class="stat-label">TVA (20%)</div><div class="stat-value">${H.eur(tva)}</div><div class="stat-sub">Norme EU · Factur-X</div></div>
-      <div class="stat-card"><div class="stat-label">Total TTC</div><div class="stat-value">${H.eur(ht + tva)}</div><div class="stat-sub">Échéance 01/06/2026</div></div>
-    `;
-
-    const invoices = DB.get('invoices');
-    document.getElementById('invoices-tbody').innerHTML = invoices.map(inv => `<tr>
-      <td class="mono">${inv.invoiceNumber}</td>
-      <td style="font-size:12px;">${H.date(inv.periodStart)} → ${H.date(inv.periodEnd)}</td>
-      <td>${inv.vehicleCount}</td>
-      <td>${H.eur(inv.subtotal)}</td>
-      <td>${H.eur(inv.vatAmount)}</td>
-      <td><strong>${H.eur(inv.total)}</strong></td>
-      <td class="mono">${H.date(inv.dueDate)}</td>
-      <td>${H.pill(inv.status)}</td>
-      <td><button class="btn btn-ghost btn-sm">📥 Factur-X</button></td>
-    </tr>`).join('');
-  }
-};
+// Pages.billing est défini dans invoices.js (connecté API) — ne pas redéfinir ici.
 
 // ── REPORTING ──
 Pages.reporting = {
@@ -114,17 +52,53 @@ Pages.reporting = {
   }
 };
 
-// Chatbot IA
+// Chatbot IA — les fonctions sont évaluées à la demande (données live)
 const chatReplies = {
-  'coûteux': 'Le véhicule <strong>CD-456-EF</strong> (Peugeot Partner) est le plus coûteux avec un TCO de <strong>4 820€</strong> ce trimestre — sur-consommation carburant +23% et révision 100k km.',
-  'critique': 'Il y a <strong>2 alertes critiques</strong> actives : brouillage GPS sur GH-321-IJ et démarrage non autorisé sur IJ-654-KL.',
-  'alerte': `<strong>${DB.get('alerts').length} alertes</strong> au total : 2 critiques (GPS jammer, vol potentiel), 2 urgentes (vitesse, geofencing), 1 attention (CT).`,
-  'maintenance': '<strong>4 maintenances</strong> programmées. Priorité : AB-123-CD (vidange en cours) et CD-456-EF (révision 100k km le 15/05).',
-  'conducteur': 'Meilleur conducteur : <strong>KONÉ Ibrahima</strong> avec <strong>95/100</strong>. À surveiller : DIALLO Amara avec <strong>45/100</strong> (profil agressif, permis expirant).',
-  'carburant': `Dépenses carburant totales : <strong>${H.eur(DB.get('fuel').reduce((s,f)=>s+f.totalCost,0))}</strong>. Anomalie sur CD-456-EF : +23% de consommation.`,
-  'co2': 'Émissions CO₂ ce mois : <strong>12,4 T</strong>. 1 véhicule électrique sur 5. Score RSE : C+. Rapport CSRD Q1 disponible.',
-  'facture': `Prochaine facture : <strong>${H.eur(DB.get('vehicles').filter(v=>v.status==='active').length * 25 * 1.2)} TTC</strong>. Échéance 01/06/2026.`,
-  'risque': 'Véhicules à risque IA : AB-123-CD (freins, 82%), GH-321-IJ (batterie 12V, 61%), CD-456-EF (45%). Intervention recommandée pour AB-123-CD.',
+  'coûteux': 'Le véhicule <strong>CD-456-EF</strong> (Peugeot Partner) est le plus coûteux avec un TCO élevé ce trimestre — sur-consommation carburant +23% et révision 100k km.',
+  'critique': () => {
+    const cache   = Pages.alerts?._cache || [];
+    const crit    = cache.filter(a => a.severity === 'CRITICAL');
+    return crit.length
+      ? `Il y a <strong>${crit.length} alerte(s) critique(s)</strong> actives : ${crit.map(a => a.title).join(', ')}.`
+      : 'Aucune alerte critique en ce moment. ✅';
+  },
+  'alerte': () => {
+    const cache  = Pages.alerts?._cache || [];
+    const active = cache.filter(a => a.status !== 'RESOLVED').length;
+    const crit   = cache.filter(a => a.severity === 'CRITICAL').length;
+    return active > 0
+      ? `<strong>${active} alerte(s) active(s)</strong> dont <strong>${crit}</strong> critique(s) sur ${cache.length} au total.`
+      : 'Aucune alerte active en ce moment. ✅';
+  },
+  'maintenance': '<strong>Consultez l\'onglet Maintenance</strong> pour voir les ordres en cours. L\'IA prédit les pannes à risque élevé en priorité.',
+  'conducteur': () => {
+    const cache = Pages.drivers?._cache || [];
+    if (!cache.length) return 'Chargez la page Conducteurs pour voir les scores de conduite.';
+    const best  = cache.filter(d => d.drivingScore != null).sort((a, b) => b.drivingScore - a.drivingScore)[0];
+    const worst = cache.filter(d => d.drivingScore != null).sort((a, b) => a.drivingScore - b.drivingScore)[0];
+    return best
+      ? `Meilleur conducteur : <strong>${best.firstName} ${best.lastName}</strong> — ${best.drivingScore}/100.${worst && worst.id !== best.id ? ` À surveiller : <strong>${worst.firstName} ${worst.lastName}</strong> — ${worst.drivingScore}/100.` : ''}`
+      : 'Scores de conduite non disponibles.';
+  },
+  'carburant': () => {
+    const fuels = DB.get('fuel');
+    const total = fuels.reduce((s, f) => s + (f.totalCost || 0), 0);
+    return `Dépenses carburant (données locales) : <strong>${H.eur(total)}</strong>.`;
+  },
+  'co2': 'Émissions CO₂ ce mois : <strong>12,4 T</strong>. Score RSE : C+. Rapport CSRD disponible dans l\'onglet RSE.',
+  'facture': () => {
+    const vehs   = Pages.vehicles?._cache || DB.get('vehicles');
+    const active = vehs.filter(v => ['ACTIVE','active'].includes(v.status));
+    const ttc    = active.length * 25 * 1.2;
+    return `Estimation prochaine facture : <strong>${H.eur(ttc)} TTC</strong> (${active.length} véhicule(s) actif(s) × 25 € × TVA 20%).`;
+  },
+  'risque': () => {
+    const vehs  = Pages.vehicles?._cache || DB.get('vehicles');
+    const risky = vehs.filter(v => v.aiRiskScore > 50).sort((a, b) => b.aiRiskScore - a.aiRiskScore);
+    return risky.length
+      ? `Véhicules à risque IA : ${risky.map(v => `<strong>${v.licensePlate}</strong> (${v.aiRiskPart || '?'}, ${v.aiRiskScore}%)`).join(', ')}.`
+      : 'Aucun véhicule à risque élevé détecté. ✅';
+  },
 };
 
 window.sendChat = function() {
@@ -134,8 +108,9 @@ window.sendChat = function() {
   const msgs = document.getElementById('chat-messages');
   msgs.innerHTML += `<div class="chat-bubble chat-user">${msg}</div>`;
   input.value = '';
-  const key = Object.keys(chatReplies).find(k => msg.toLowerCase().includes(k));
-  const reply = key ? chatReplies[key] : 'Je n\'ai pas trouvé de réponse précise. Essayez : "véhicule le plus coûteux", "alertes critiques", "meilleur conducteur", "CO₂", "risque IA", "prochaine facture".';
+  const key   = Object.keys(chatReplies).find(k => msg.toLowerCase().includes(k));
+  const raw   = key ? chatReplies[key] : 'Je n\'ai pas trouvé de réponse précise. Essayez : "véhicule coûteux", "alertes critiques", "meilleur conducteur", "CO₂", "risque IA", "prochaine facture".';
+  const reply = typeof raw === 'function' ? raw() : raw;
   setTimeout(() => {
     msgs.innerHTML += `<div class="chat-bubble chat-ai"><div class="chat-ai-label">🤖 FleetOS IA</div>${reply}</div>`;
     msgs.scrollTop = msgs.scrollHeight;
@@ -205,13 +180,28 @@ Pages.notifications = {
     } catch (e) {
       Toast.warn('Erreur : ' + e.message);
     }
+  },
+
+  async markAllRead() {
+    const unresolved = this._cache.filter(a => a.status !== 'RESOLVED');
+    if (!unresolved.length) { Toast.info('Aucune notification active'); return; }
+    try {
+      await Promise.all(unresolved.map(a => API.patch('/alerts/' + a.id, { status: 'RESOLVED' })));
+      await this.render();
+      Pages.alerts?.render();
+      App.updateSidebar();
+      Toast.success(`✅ ${unresolved.length} notification(s) résolue(s)`);
+    } catch (e) {
+      Toast.warn('Erreur : ' + e.message);
+    }
   }
 };
 
 // ── SETTINGS ──
 Pages.settings = {
-  render() {
+  async render() {
     const u = Auth.currentUser || {};
+    if ((u.role || '').toUpperCase() === 'FLEET_MANAGER') this.renderSubscription();
     document.getElementById('profile-form').innerHTML = `
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Prénom</label><input class="form-input" id="pf-first" value="${u.firstName||''}"/></div>
@@ -222,7 +212,11 @@ Pages.settings = {
       <div class="form-group"><label class="form-label">Rôle</label><input class="form-input" value="${H.roleLabel(u.role)}" disabled style="opacity:0.5;"/></div>
       <button class="btn btn-primary" style="width:100%;" onclick="Pages.settings.saveProfile()">💾 Enregistrer mon profil</button>
     `;
-    const co = DB.get('companies')[0] || {};
+    // Charge la société depuis l'API ; fallback sur SEED_DATA
+    let co = DB.get('companies')[0] || {};
+    try {
+      if (u.companyId) co = await API.get('/companies/' + u.companyId);
+    } catch (e) { /* fallback */ }
     document.getElementById('company-form').innerHTML = `
       <div class="form-group"><label class="form-label">Nom de la société</label><input class="form-input" id="co-name" value="${co.name||''}"/></div>
       <div class="form-group"><label class="form-label">SIRET</label><input class="form-input" id="co-siret" value="${co.siret||''}"/></div>
@@ -265,21 +259,32 @@ Pages.settings = {
     }
   },
 
-  saveCompany() {
-    const companies = DB.get('companies');
-    if (!companies[0]) return;
-    Object.assign(companies[0], {
-      name: document.getElementById('co-name').value || companies[0].name,
-      siret: document.getElementById('co-siret').value || companies[0].siret,
-      vatNumber: document.getElementById('co-vat').value || companies[0].vatNumber,
-      email: document.getElementById('co-email').value || companies[0].email,
-      phone: document.getElementById('co-phone').value || companies[0].phone,
-      address: document.getElementById('co-addr').value || companies[0].address,
-      city: document.getElementById('co-city').value || companies[0].city,
-      country: document.getElementById('co-country').value || companies[0].country,
-    });
-    DB.set('companies', companies);
-    Toast.success('✅ Paramètres société enregistrés');
+  async saveCompany() {
+    const u = Auth.currentUser;
+    if (!u?.companyId) { Toast.warn('Société introuvable'); return; }
+    const dto = {};
+    const n = document.getElementById('co-name').value.trim();
+    const s = document.getElementById('co-siret').value.trim();
+    const v = document.getElementById('co-vat').value.trim();
+    const e = document.getElementById('co-email').value.trim();
+    const p = document.getElementById('co-phone').value.trim();
+    const a = document.getElementById('co-addr').value.trim();
+    const c = document.getElementById('co-city').value.trim();
+    const o = document.getElementById('co-country').value.trim();
+    if (n) dto.name      = n;
+    if (s) dto.siret     = s;
+    if (v) dto.vatNumber = v;
+    if (e) dto.email     = e;
+    if (p) dto.phone     = p;
+    if (a) dto.address   = a;
+    if (c) dto.city      = c;
+    if (o) dto.country   = o;
+    try {
+      await API.patch('/companies/' + u.companyId, dto);
+      Toast.success('✅ Paramètres société enregistrés');
+    } catch (err) {
+      Toast.warn('Erreur : ' + err.message);
+    }
   },
 
   renderAlertRules() {
@@ -328,6 +333,100 @@ Pages.settings = {
       Toast.warn('Utilisateur supprimé');
     } catch (e) {
       Toast.warn('Erreur : ' + e.message);
+    }
+  },
+
+  // ── ABONNEMENT ─────────────────────────────────────────────────────────────
+  async renderSubscription() {
+    const section = document.getElementById('subscription-section');
+    if (!section) return;
+    section.style.display = '';
+
+    const el = document.getElementById('subscription-content');
+    el.innerHTML = '<p style="color:var(--muted)">Chargement…</p>';
+
+    let sub, plans;
+    try {
+      [sub, plans] = await Promise.all([
+        API.get('/subscription'),
+        API.get('/subscription/plans'),
+      ]);
+    } catch (e) {
+      el.innerHTML = `<p style="color:var(--danger)">Impossible de charger l'abonnement : ${e.message}</p>`;
+      return;
+    }
+
+    const statusColors = { TRIAL: '#f59e0b', ACTIVE: '#10b981', SUSPENDED: '#ef4444', CANCELLED: '#6b7280' };
+    const statusLabels = { TRIAL: 'Essai gratuit', ACTIVE: 'Actif', SUSPENDED: 'Suspendu', CANCELLED: 'Annulé' };
+
+    const barPct  = sub.usagePercent ?? 0;
+    const barColor = barPct >= 90 ? 'var(--danger)' : barPct >= 70 ? '#f59e0b' : 'var(--success)';
+
+    const trialBanner = sub.status === 'TRIAL' && sub.trialDaysLeft !== null ? `
+      <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">⏳</span>
+        <div>
+          <strong>Essai gratuit</strong> — il vous reste <strong>${sub.trialDaysLeft} jour${sub.trialDaysLeft !== 1 ? 's' : ''}</strong>.
+          Choisissez un plan pour continuer sans interruption.
+        </div>
+      </div>` : '';
+
+    const usageBar = sub.vehicleLimit ? `
+      <div style="margin:12px 0;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;">
+          <span>Véhicules utilisés</span>
+          <span>${sub.vehiclesUsed} / ${sub.vehicleLimit} (${barPct}%)</span>
+        </div>
+        <div style="background:#e5e7eb;border-radius:999px;height:8px;overflow:hidden;">
+          <div style="width:${Math.min(barPct,100)}%;height:100%;background:${barColor};border-radius:999px;transition:width .4s;"></div>
+        </div>
+      </div>` : `<p style="font-size:13px;color:var(--muted);margin:8px 0;">Véhicules : ${sub.vehiclesUsed} (illimité)</p>`;
+
+    const planCards = plans.map(p => {
+      const isCurrent = p.plan === sub.plan;
+      return `
+        <div style="border:2px solid ${isCurrent ? 'var(--primary)' : '#e5e7eb'};border-radius:10px;padding:16px;flex:1;min-width:160px;background:${isCurrent ? '#eff6ff' : '#fff'};">
+          <div style="font-weight:700;font-size:15px;">${p.label}</div>
+          <div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">${p.priceLabel}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">${p.limitLabel}</div>
+          ${isCurrent
+            ? `<span style="display:inline-block;background:var(--primary);color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;">Plan actuel</span>`
+            : `<button class="btn btn-primary btn-sm" style="width:100%;" onclick="Pages.settings.confirmChangePlan('${p.plan}','${p.label}')">Choisir ${p.label}</button>`
+          }
+        </div>`;
+    }).join('');
+
+    el.innerHTML = `
+      ${trialBanner}
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+        <div style="flex:1;min-width:200px;">
+          <div style="font-size:13px;color:var(--muted);">Plan actuel</div>
+          <div style="font-size:22px;font-weight:700;">${sub.planLabel}
+            <span style="font-size:13px;font-weight:500;background:${statusColors[sub.status]}22;color:${statusColors[sub.status]};border-radius:6px;padding:2px 8px;margin-left:6px;">${statusLabels[sub.status]}</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px;">${sub.pricePerVehicle > 0 ? sub.pricePerVehicle + ' €/véhicule/mois' : 'Sur devis'}</div>
+        </div>
+        <div style="flex:1;min-width:180px;text-align:right;">
+          <div style="font-size:13px;color:var(--muted);">Estimation mensuelle</div>
+          <div style="font-size:22px;font-weight:700;">${sub.monthlyEstimate.toFixed(2)} €<span style="font-size:13px;font-weight:400;color:var(--muted);"> HT</span></div>
+          <div style="font-size:12px;color:var(--muted);">${sub.vehiclesUsed} véhicule${sub.vehiclesUsed !== 1 ? 's' : ''} actif${sub.vehiclesUsed !== 1 ? 's' : ''}</div>
+        </div>
+      </div>
+      ${usageBar}
+      <hr style="margin:16px 0;border:none;border-top:1px solid #e5e7eb;"/>
+      <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Comparer les plans</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">${planCards}</div>
+    `;
+  },
+
+  async confirmChangePlan(plan, label) {
+    if (!confirm(`Changer votre plan vers ${label} ?\n\nLe nouveau tarif s'appliquera dès la prochaine facturation.`)) return;
+    try {
+      const result = await API.patch('/subscription', { plan });
+      Toast.success(`Plan changé vers ${label}`);
+      this.renderSubscription();
+    } catch (e) {
+      Toast.warn(e.message);
     }
   }
 };

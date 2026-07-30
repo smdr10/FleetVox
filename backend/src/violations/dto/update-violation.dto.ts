@@ -7,4 +7,5 @@ export class UpdateViolationDto {
   paidAt?: string;
   paidBy?: string;
   drivingScoreImpact?: number;
+  attachmentUrl?: string;
 }
