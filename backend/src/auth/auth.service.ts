@@ -52,6 +52,9 @@ export class AuthService {
     const verificationToken  = crypto.randomUUID();
     const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 h
 
+    // AUTO_ACTIVATE_ACCOUNTS=true (défaut) → compte activé sans email de vérification
+    const autoActivate = this.config.get('AUTO_ACTIVATE_ACCOUNTS', 'true') === 'true';
+
     const { user } = await this.prisma.$transaction(async tx => {
       const company = await tx.company.create({
         data: {
@@ -60,9 +63,6 @@ export class AuthService {
           email: dto.email,
         },
       });
-
-      // AUTO_ACTIVATE_ACCOUNTS=true (défaut) → compte activé sans email de vérification
-      const autoActivate = this.config.get('AUTO_ACTIVATE_ACCOUNTS', 'true') === 'true';
       const user = await tx.user.create({
         data: {
           email:               dto.email,
