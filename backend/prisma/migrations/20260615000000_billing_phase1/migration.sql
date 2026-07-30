@@ -43,8 +43,10 @@ ALTER TABLE "invoices"
   ADD COLUMN "facturxProfile"  TEXT,
   ADD COLUMN "createdBy"       TEXT             NOT NULL DEFAULT '';
 
--- Nouveau défaut pour le statut
-ALTER TABLE "invoices" ALTER COLUMN "status" SET DEFAULT 'DRAFT';
+-- Note: SET DEFAULT 'DRAFT' omis intentionnellement.
+-- PostgreSQL interdit l'utilisation d'une nouvelle valeur d'enum
+-- dans la même transaction que son ADD VALUE (erreur 55P04).
+-- L'application gère ce défaut au niveau applicatif.
 
 -- ─── 5. Créer la table invoice_lines ─────────────────────────────────────────
 CREATE TABLE "invoice_lines" (
