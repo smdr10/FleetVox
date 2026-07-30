@@ -61,7 +61,7 @@ export class DriversController {
 
   @Delete(':id')
   @HttpCode(204)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.FLEET_MANAGER)
   remove(@Param('id') id: string, @CurrentUser() user: any) {
     return this.driversService.remove(id, user);
   }

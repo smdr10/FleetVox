@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -13,34 +13,24 @@ interface SendOptions {
 
 @Injectable()
 export class MailService {
-  private readonly logger     = new Logger(MailService.name);
-  private readonly devMode:   boolean;
-  private readonly from:      string;
-  private readonly appUrl:    string;
-  private transporter: nodemailer.Transporter | null = null;
+  private readonly logger   = new Logger(MailService.name);
+  private readonly devMode: boolean;
+  private readonly from:    string;
+  private readonly appUrl:  string;
+  private readonly resend:  Resend | null = null;
   private readonly cache = new Map<string, string>();
 
-  constructor(private readonly config: ConfigService) {
-    const host = config.get<string>('MAIL_HOST');
-    this.from   = config.get<string>('MAIL_FROM', 'FleetOS <noreply@fleetos.fr>');
-    this.appUrl = config.get<string>('APP_URL', 'http://127.0.0.1:5500/fleetos');
-    this.devMode = !host;
+  constructor(config: ConfigService) {
+    const apiKey  = config.get<string>('RESEND_API_KEY');
+    this.from     = config.get<string>('MAIL_FROM', 'FleetOS <onboarding@resend.dev>');
+    this.appUrl   = config.get<string>('APP_URL', 'http://127.0.0.1:5500/fleetos');
+    this.devMode  = !apiKey;
 
     if (!this.devMode) {
-      const port   = config.get<number>('MAIL_PORT', 587);
-      const secure = port === 465;
-      this.transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure,
-        auth: {
-          user: config.get<string>('MAIL_USER'),
-          pass: config.get<string>('MAIL_PASS'),
-        },
-      });
-      this.logger.log(`SMTP configuré — ${host}:${port}`);
+      this.resend = new Resend(apiKey);
+      this.logger.log('Resend configuré');
     } else {
-      this.logger.warn('MAIL_HOST absent — les emails seront loggués en console (mode dev)');
+      this.logger.warn('RESEND_API_KEY absent — emails loggués en console (mode dev)');
     }
   }
 
@@ -107,12 +97,16 @@ export class MailService {
     }
 
     try {
-      await this.transporter!.sendMail({
+      const { error } = await this.resend!.emails.send({
         from:    this.from,
         to:      opts.to,
         subject: opts.subject,
         html:    opts.html,
       });
+      if (error) {
+        this.logger.error(`Resend error pour ${opts.to} — ${error.message}`);
+        throw new Error(error.message);
+      }
     } catch (err) {
       this.logger.error(`Échec d'envoi à ${opts.to} — ${(err as Error).message}`);
       throw err;

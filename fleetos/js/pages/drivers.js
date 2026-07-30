@@ -301,15 +301,19 @@ Pages.drivers = {
         try {
           const res = await API.post(`/drivers/${id}/invite`, {});
           const box = document.getElementById('invite-result');
+          const emailNote = res.emailSent
+            ? `<div style="color:var(--accent);font-size:11px;margin-top:4px;">📧 Email envoyé à ${res.email}</div>`
+            : `<div style="color:#f59e0b;font-size:11px;margin-top:4px;">⚠️ Email non envoyé (domaine non vérifié) — partagez ce lien manuellement</div>`;
           box.innerHTML = `
             <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;">
               <div style="font-weight:600;margin-bottom:6px;color:var(--accent);">✅ Lien généré</div>
               <div style="word-break:break-all;font-family:'Space Mono',monospace;font-size:11px;margin-bottom:8px;">${res.inviteUrl}</div>
               <button class="btn btn-primary btn-sm" onclick="navigator.clipboard.writeText('${res.inviteUrl}').then(()=>Toast.success('Lien copié !'))">📋 Copier</button>
+              ${emailNote}
               <div style="color:var(--muted);font-size:11px;margin-top:6px;">Expire le ${new Date(res.expiresAt).toLocaleString('fr-FR')}</div>
             </div>`;
           btn.style.display = 'none';
-          Toast.success('📧 Lien d\'invitation généré');
+          Toast.success(res.emailSent ? '📧 Invitation envoyée par email' : '🔗 Lien d\'invitation généré');
         } catch (e) {
           Toast.error('Erreur : ' + e.message);
           btn.disabled = false; btn.textContent = 'Générer le lien';

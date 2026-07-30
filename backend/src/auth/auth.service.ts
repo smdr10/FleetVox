@@ -61,8 +61,8 @@ export class AuthService {
         },
       });
 
-      // Sans SMTP configuré (démo), on active le compte immédiatement
-      const noSmtp = this.mail.isDevMode();
+      // AUTO_ACTIVATE_ACCOUNTS=true (défaut) → compte activé sans email de vérification
+      const autoActivate = this.config.get('AUTO_ACTIVATE_ACCOUNTS', 'true') === 'true';
       const user = await tx.user.create({
         data: {
           email:               dto.email,
@@ -70,11 +70,11 @@ export class AuthService {
           firstName:           dto.firstName,
           lastName:            dto.lastName,
           role:                Role.FLEET_MANAGER,
-          status:              noSmtp ? UserStatus.ACTIVE : UserStatus.PENDING_VERIFICATION,
+          status:              autoActivate ? UserStatus.ACTIVE : UserStatus.PENDING_VERIFICATION,
           companyId:           company.id,
-          emailVerifiedAt:     noSmtp ? new Date() : null,
-          verificationToken:   noSmtp ? null : verificationToken,
-          verificationExpiry:  noSmtp ? null : verificationExpiry,
+          emailVerifiedAt:     autoActivate ? new Date() : null,
+          verificationToken:   autoActivate ? null : verificationToken,
+          verificationExpiry:  autoActivate ? null : verificationExpiry,
         },
       });
 
@@ -100,12 +100,12 @@ export class AuthService {
       return { company, user };
     });
 
-    if (!this.mail.isDevMode()) {
+    if (!autoActivate) {
       await this.mail.sendVerificationEmail(user.email, user.firstName, verificationToken);
     }
 
     return {
-      message: this.mail.isDevMode()
+      message: autoActivate
         ? 'Compte créé et activé. Vous pouvez vous connecter.'
         : 'Un email de vérification a été envoyé. Vérifiez votre boîte mail pour activer votre compte.',
     };

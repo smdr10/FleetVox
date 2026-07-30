@@ -63,7 +63,7 @@ export class VehiclesController {
   }
 
   @Delete(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.FLEET_MANAGER)
   @HttpCode(HttpStatus.OK)
   remove(@Param('id') id: string, @CurrentUser() user: RequestingUser) {
     return this.vehiclesService.remove(id, user);

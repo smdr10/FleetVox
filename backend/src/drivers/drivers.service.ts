@@ -272,16 +272,23 @@ export class DriversService {
       select: { name: true },
     });
 
-    await this.mail.sendInvitationEmail(driver.email, driver.firstName, company?.name ?? '', token);
-
     const appUrl    = this.config.get<string>('APP_URL', 'http://127.0.0.1:5500/fleetos');
     const inviteUrl = `${appUrl}/index.html?invite=${token}`;
 
+    let emailSent = false;
+    try {
+      await this.mail.sendInvitationEmail(driver.email, driver.firstName, company?.name ?? '', token);
+      emailSent = true;
+    } catch (_) {
+      // Email non envoyé (domaine non vérifié) — le FM peut partager le lien manuellement
+    }
+
     return {
-      message:   `Invitation envoyée à ${driver.email}`,
+      message:   emailSent ? `Invitation envoyée à ${driver.email}` : `Lien généré — partagez-le manuellement à ${driver.email}`,
       inviteUrl,
       email:     driver.email,
       expiresAt: expiry,
+      emailSent,
     };
   }
 
@@ -339,12 +346,23 @@ export class DriversService {
       select: { name: true },
     });
 
-    await this.mail.sendInvitationEmail(email, firstName, company?.name ?? '', token);
+    const appUrl    = this.config.get<string>('APP_URL', 'http://127.0.0.1:5500/fleetos');
+    const inviteUrl = `${appUrl}/index.html?invite=${token}`;
+
+    let emailSent = false;
+    try {
+      await this.mail.sendInvitationEmail(email, firstName, company?.name ?? '', token);
+      emailSent = true;
+    } catch (_) {
+      // Email non envoyé (domaine non vérifié) — le FM peut partager le lien manuellement
+    }
 
     return {
-      message:   `Invitation envoyée à ${email}`,
+      message:   emailSent ? `Invitation envoyée à ${email}` : `Lien généré — partagez-le manuellement à ${email}`,
       driverId:  driver.id,
+      inviteUrl,
       expiresAt: expiry,
+      emailSent,
     };
   }
 
@@ -374,13 +392,24 @@ export class DriversService {
       select: { name: true },
     });
 
-    await this.mail.sendInvitationEmail(
-      driver.user.email, driver.user.firstName, company?.name ?? '', token,
-    );
+    const appUrl    = this.config.get<string>('APP_URL', 'http://127.0.0.1:5500/fleetos');
+    const inviteUrl = `${appUrl}/index.html?invite=${token}`;
+
+    let emailSent = false;
+    try {
+      await this.mail.sendInvitationEmail(
+        driver.user.email, driver.user.firstName, company?.name ?? '', token,
+      );
+      emailSent = true;
+    } catch (_) {
+      // Email non envoyé (domaine non vérifié) — le FM peut partager le lien manuellement
+    }
 
     return {
-      message:   `Invitation renvoyée à ${driver.user.email}`,
+      message:   emailSent ? `Invitation renvoyée à ${driver.user.email}` : `Lien généré — partagez-le manuellement`,
+      inviteUrl,
       expiresAt: expiry,
+      emailSent,
     };
   }
 
