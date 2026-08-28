@@ -56,8 +56,9 @@
   <div id="content" style="display:none;"></div>
 </div>
 
+<script src="config.js"></script>
 <script>
-const API_BASE = 'http://127.0.0.1:3000/api';
+const API_BASE = (typeof CONFIG !== 'undefined' && CONFIG.API_URL) ? CONFIG.API_URL : 'https://sm-drivers-fleet.onrender.com/api';
 
 const TYPE_LABEL = {
   LOA: 'Location avec Option d\'Achat (LOA)',
@@ -231,7 +232,7 @@ async function submitSignature() {
       <div class="alert alert-success" style="margin-top:20px;">
         ✅ <strong>Contrat signé avec succès !</strong><br>
         Le contrat <strong>${data.contractNumber}</strong> est maintenant doublement signé.
-        ${data.pdfUrl ? `<br><a href="http://localhost:3000${data.pdfUrl}" target="_blank" style="color:#34d399;">⬇️ Télécharger le contrat PDF</a>` : ''}
+        ${data.pdfUrl ? `<br><a href="${API_BASE.replace('/api','')}${data.pdfUrl}" target="_blank" style="color:#34d399;">⬇️ Télécharger le contrat PDF</a>` : ''}
       </div>`;
 
     canvas.style.display = 'none';

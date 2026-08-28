@@ -106,7 +106,7 @@ Pages.contracts = {
               ${c.status === 'DRAFT' ? `<button class="btn btn-ghost btn-xs" onclick="Pages.contracts.openEdit('${c.id}')">✏️</button>` : ''}
               ${c.status === 'DRAFT' ? `<button class="btn btn-ghost btn-xs" onclick="Pages.contracts.signPartyA('${c.id}')">✍️ Signer (A)</button>` : ''}
               ${c.status === 'PENDING_SIGNATURE' ? `<button class="btn btn-ghost btn-xs" onclick="Pages.contracts.sendToPartyB('${c.id}')">📤 Envoyer</button>` : ''}
-              ${c.status === 'SIGNED' && c.pdfUrl ? `<a class="btn btn-ghost btn-xs" href="http://127.0.0.1:3000${c.pdfUrl}" target="_blank">⬇️ PDF</a>` : ''}
+              ${c.status === 'SIGNED' && c.pdfUrl ? `<a class="btn btn-ghost btn-xs" href="${API.BASE.replace('/api','')}${c.pdfUrl}" target="_blank">⬇️ PDF</a>` : ''}
               ${c.status === 'SIGNED' && !c.pdfUrl ? `<button class="btn btn-ghost btn-xs" onclick="Pages.contracts.generatePdf('${c.id}')">📄 PDF</button>` : ''}
             </td>
             <td><button class="btn btn-ghost btn-xs" style="color:var(--danger);" onclick="Pages.contracts.confirmDelete('${c.id}','${c.contractNumber}')">🗑</button></td>
@@ -121,7 +121,7 @@ Pages.contracts = {
     try {
       const vehicles = await API.get('/vehicles');
       const docLink = (url, label) => url
-        ? `<a href="http://127.0.0.1:3000${url}" target="_blank" title="${label}"
+        ? `<a href="${API.BASE.replace('/api','')}${url}" target="_blank" title="${label}"
              style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--accent);text-decoration:none;background:rgba(0,229,160,0.08);border-radius:4px;padding:2px 7px;border:1px solid rgba(0,229,160,0.2);">
              📎 ${label}
            </a>`
@@ -151,7 +151,7 @@ Pages.contracts = {
     try {
       const drivers = Pages.drivers?._cache?.length ? Pages.drivers._cache : await API.get('/drivers');
       const docLink = (url, label) => url
-        ? `<a href="http://127.0.0.1:3000${url}" target="_blank" title="${label}"
+        ? `<a href="${API.BASE.replace('/api','')}${url}" target="_blank" title="${label}"
              style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--accent);text-decoration:none;background:rgba(0,229,160,0.08);border-radius:4px;padding:2px 7px;border:1px solid rgba(0,229,160,0.2);">
              📎 ${label}
            </a>`
@@ -217,7 +217,7 @@ Pages.contracts = {
     try {
       const res = await API.post(`/contracts/${id}/send-to-party-b`, {});
       const token = res.token;
-      const defaultBase = 'http://127.0.0.1:3000';
+      const defaultBase = window.location.origin;
 
       const buildUrl = () => {
         const base = (document.getElementById('signing-base-url')?.value || defaultBase).replace(/\/$/, '');
@@ -282,7 +282,7 @@ Pages.contracts = {
       const res = await API.post(`/contracts/${id}/generate-pdf`, {});
       await this.render();
       Toast.success('PDF généré');
-      window.open(`http://localhost:3000${res.pdfUrl}`, '_blank');
+      window.open(`${API.BASE.replace('/api','')}${res.pdfUrl}`, '_blank');
     } catch (e) {
       Toast.warn('Erreur génération PDF : ' + e.message);
     }
